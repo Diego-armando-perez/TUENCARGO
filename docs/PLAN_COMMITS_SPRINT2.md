@@ -21,12 +21,12 @@ Las ramas existen solo como punteros locales sobre `da38405`; falta que cada due
 | 3 | `feature/prealert` | Por confirmar | 2 | 28 pruebas, `BUILD SUCCESS` |
 | 4 | `feature/verification-weight` | Juan David Gil | 3 | 38 pruebas, `BUILD SUCCESS` |
 | 5 | `feature/business-rules` | Diego Pérez | 4 | 44 pruebas, `BUILD SUCCESS` |
-| 6 | `feature/integrations` | Juan David Gil | 5 | 59 pruebas, `BUILD SUCCESS` |
-| 7 | `feature/testing` | Thomas Rincón | 6 | 59 pruebas, `BUILD SUCCESS` |
-| 8 | `feature/docs` | Diego Pérez | 7 | 59 pruebas, `BUILD SUCCESS` |
+| 6 | `feature/integrations` | Juan David Gil | 5 | 69 pruebas, `BUILD SUCCESS` |
+| 7 | `feature/testing` | Thomas Rincón | 6 | 69 pruebas, `BUILD SUCCESS` |
+| 8 | `feature/docs` | Diego Pérez | 7 | 69 pruebas, `BUILD SUCCESS` |
 
 El conteo de pruebas es acumulado: cada fila suma las pruebas que agregó el módulo.
-La cobertura final medida es 61,8 % de líneas y 37,4 % de ramas.
+La cobertura final medida es 64,2 % de líneas y 43,8 % de ramas.
 El umbral configurado es 55 % de líneas y 30 % de ramas; NFR-08 pide 70 % y **no se alcanza**.
 
 > Dueños sugeridos según el historial de git y la especialidad de cada módulo.
@@ -187,14 +187,15 @@ El umbral configurado es 55 % de líneas y 30 % de ramas; NFR-08 pide 70 % y **n
 
 ---
 
-## 6. `feature/integrations` — selección por propiedad, TRM real y respaldo
+## 6. `feature/integrations` — selección por propiedad, TRM real, respaldo y scraping
 
 **Dueño sugerido:** Juan David Gil
-**Objetivo:** cada integración detrás de un puerto y una propiedad; TRM real con respaldo.
+**Objetivo:** cada integración detrás de un puerto y una propiedad; TRM real con respaldo y catálogo real con Jsoup.
 
 **Archivos**
 
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/store/MockStoreCatalogAdapter.java`
+- `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/store/JsoupStoreCatalogAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/fx/MockExchangeRateAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/fx/DatosAbiertosExchangeRateAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/payment/MockPsePaymentAdapter.java`
@@ -211,12 +212,20 @@ El umbral configurado es 55 % de líneas y 30 % de ramas; NFR-08 pide 70 % y **n
 - `tuencargo/src/main/resources/application-prod.properties`
 - `tuencargo/src/test/java/com/tuencargo/application/services/ExchangeRateServiceTest.java`
 - `tuencargo/src/test/java/com/tuencargo/infrastructure/adapter/fx/DatosAbiertosExchangeRateAdapterTest.java`
+- `tuencargo/src/test/java/com/tuencargo/infrastructure/adapter/store/JsoupStoreCatalogAdapterTest.java`
+- `tuencargo/src/test/resources/fixtures/amazon-product.html`
+- `tuencargo/src/test/resources/fixtures/ebay-product.html`
+- `tuencargo/src/test/resources/fixtures/walmart-product.html`
+- `tuencargo/src/test/resources/fixtures/product-non-usd.html`
+- `tuencargo/src/test/resources/fixtures/product-without-price.html`
+- `tuencargo/src/test/resources/fixtures/product-without-weight.html`
 - `tuencargo/src/test/java/com/tuencargo/infrastructure/config/IntegrationSelectionTest.java`
 
 **Mensajes de commit**
 
 1. `feat(integraciones): elegir cada adaptador por propiedad`
 2. `feat(trm): consultar la TRM oficial de datos.gov.co`
+3. `feat(scraping): leer nombre, precio y peso del HTML con Jsoup`
 3. `test(trm): cubrir la API real, los errores y el respaldo`
 
 ---
@@ -270,7 +279,7 @@ cd tuencargo
 
 En PowerShell: `.\mvnw.cmd clean verify`.
 
-Resultado esperado y ya medido: **59 pruebas**, cobertura 61,8 % de líneas y 37,4 % de ramas,
+Resultado esperado y ya medido: **69 pruebas**, cobertura 64,2 % de líneas y 43,8 % de ramas,
 `BUILD SUCCESS`.
 
 ## Pendientes que no bloquean los commits
@@ -281,4 +290,4 @@ Resultado esperado y ya medido: **59 pruebas**, cobertura 61,8 % de líneas y 37
 - Vistas que reciben dominio en vez de DTO (defecto 17).
 - Correo real: el adaptador simulado escribe en el log y en el buzón (defecto 18).
 - NFR-08: la cobertura no llega al 70 %.
-- Integraciones reales pendientes: scraping, PSE y SMTP. PostgreSQL real: **NO VERIFICADO**. La TRM real ya se probó contra datos.gov.co el 10/12/2026 (3486.37).
+- Integraciones reales pendientes: scraping en tiendas que bloquean, PSE y SMTP. PostgreSQL real: **NO VERIFICADO**. La TRM real ya se probó contra datos.gov.co el 10/12/2026 (3486.37) y el scraping con Jsoup se probó con HTML servido por HTTP.

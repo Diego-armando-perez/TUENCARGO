@@ -64,9 +64,9 @@ real: es **NO VERIFICADO**.
 ./mvnw clean verify
 ```
 
-Esto compila, ejecuta las 59 pruebas, valida el esquema con Flyway y Hibernate, y genera el reporte
+Esto compila, ejecuta las 69 pruebas, valida el esquema con Flyway y Hibernate, y genera el reporte
 JaCoCo en `target/site/jacoco/index.html`. La construcción falla si la cobertura baja de 55 % de
-líneas o 30 % de ramas. Cobertura actual: 61,8 % de líneas y 37,4 % de ramas.
+líneas o 30 % de ramas. Cobertura actual: 64,2 % de líneas y 43,8 % de ramas.
 
 ### Consola H2 (solo perfil `dev`)
 
@@ -129,7 +129,7 @@ adaptador, la aplicación no arranca.
 
 | Puerto | Propiedad | Valor por defecto | Adaptador simulado | Comportamiento |
 | --- | --- | --- | --- | --- |
-| `StoreCatalogPort` | `tuencargo.integrations.store` | `mock` | `MockStoreCatalogAdapter` | Genera ofertas deterministas en Amazon US, Walmart US y eBay US a partir del link. |
+| `StoreCatalogPort` | `tuencargo.integrations.store` | `mock` | `MockStoreCatalogAdapter` o `JsoupStoreCatalogAdapter` | `mock` genera ofertas deterministas. `scraping` descarga el enlace real y extrae nombre, precio, imagen y peso con Jsoup. |
 | `ExchangeRatePort` | `tuencargo.integrations.fx` | `mock` | `MockExchangeRateAdapter` o `DatosAbiertosExchangeRateAdapter` | `mock` usa una TRM fija; `datos-abiertos` consulta la TRM oficial de la Superfinanciera en datos.gov.co. |
 | `PaymentGatewayPort` | `tuencargo.integrations.payment` | `mock` | `MockPsePaymentAdapter` | Aprueba el pago salvo que el documento termine en `9`; también atiende reembolsos. |
 | `EmailPort` | `tuencargo.integrations.email` | `mock` | `MockEmailAdapter` | Escribe el correo en el log y en el buzón del usuario (tabla `notifications`). |
@@ -147,7 +147,23 @@ El perfil `prod` ya activa `datos-abiertos`. La fuente es el conjunto oficial de
 en `https://www.datos.gov.co/resource/32sa-8pi3.json`, sin credenciales. Se probó contra la API real
 el 10 de diciembre de 2026: devolvió 3486.37 COP/USD.
 
-Scraping, pasarela PSE y SMTP reales siguen **NO VERIFICADO**.
+El catálogo de tiendas tiene un adaptador real con Jsoup. Lee primero JSON-LD (`schema.org/Product`) y
+luego selectores CSS de Amazon, eBay y Walmart. Para activarlo:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--tuencargo.integrations.store=scraping"
+```
+
+El perfil `prod` ya lo activa. Se configura con `tuencargo.store.user-agent`,
+`tuencargo.store.timeout-seconds` y `tuencargo.store.default-weight-lb`. Si la ficha no publica el
+peso, se usa ese valor por defecto y se registra un aviso en el log.
+
+Las pruebas del adaptador usan fichas HTML guardadas y un servidor HTTP local. El flujo completo se
+probó desde la interfaz el 10 de diciembre de 2026 con una ficha servida por HTTP: mostró el nombre,
+US$ 129.99 y 2.400 lb. Contra eBay, Amazon y Walmart en vivo desde esta red, las tiendas responden
+403 o agotan el tiempo: **NO VERIFICADO en producción**. Cuando eso pasa, el formulario muestra
+"La tienda respondió HTTP 403...". Scraping con navegador (JavaScript), proxies, pasarela PSE y SMTP
+reales siguen **NO VERIFICADO**.
 
 ## 7. Arquitectura
 

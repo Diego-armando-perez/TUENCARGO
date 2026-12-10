@@ -8,6 +8,7 @@ import com.tuencargo.infrastructure.adapter.email.MockEmailAdapter;
 import com.tuencargo.infrastructure.adapter.fx.DatosAbiertosExchangeRateAdapter;
 import com.tuencargo.infrastructure.adapter.fx.MockExchangeRateAdapter;
 import com.tuencargo.infrastructure.adapter.payment.MockPsePaymentAdapter;
+import com.tuencargo.infrastructure.adapter.store.JsoupStoreCatalogAdapter;
 import com.tuencargo.infrastructure.adapter.store.MockStoreCatalogAdapter;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -25,7 +26,7 @@ class IntegrationSelectionTest {
             .withBean(ObjectMapper.class, ObjectMapper::new)
             .withUserConfiguration(MockStoreCatalogAdapter.class, MockExchangeRateAdapter.class,
                     MockPsePaymentAdapter.class, MockEmailAdapter.class,
-                    DatosAbiertosExchangeRateAdapter.class);
+                    DatosAbiertosExchangeRateAdapter.class, JsoupStoreCatalogAdapter.class);
 
     @Test
     void porDefectoRegistraTodosLosAdaptadoresSimulados() {
@@ -43,6 +44,15 @@ class IntegrationSelectionTest {
             assertThat(context).hasSingleBean(ExchangeRatePort.class);
             assertThat(context).hasSingleBean(DatosAbiertosExchangeRateAdapter.class);
             assertThat(context).doesNotHaveBean(MockExchangeRateAdapter.class);
+        });
+    }
+
+    @Test
+    void elModoScrapingUsaElAdaptadorJsoupYRetiraElSimulado() {
+        runner.withPropertyValues("tuencargo.integrations.store=scraping").run(context -> {
+            assertThat(context).hasSingleBean(StoreCatalogPort.class);
+            assertThat(context).hasSingleBean(JsoupStoreCatalogAdapter.class);
+            assertThat(context).doesNotHaveBean(MockStoreCatalogAdapter.class);
         });
     }
 
