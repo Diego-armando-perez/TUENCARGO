@@ -10,5 +10,7 @@ public interface JpaUserRepository extends JpaRepository<UserEntity, Long> {
 
     Optional<UserEntity> findByEmailIgnoreCase(String email);
 
+    Optional<UserEntity> findByVerificationTokenHash(String verificationTokenHash);
+
     List<UserEntity> findAllByOrderByFullNameAsc();
 }

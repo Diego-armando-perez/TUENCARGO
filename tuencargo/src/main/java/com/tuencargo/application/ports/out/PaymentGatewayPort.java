@@ -12,6 +12,8 @@ public interface PaymentGatewayPort {
 
     PaymentResult charge(PaymentRequest request);
 
+    RefundResult refund(RefundRequest request);
+
     record PaymentRequest(
             String orderReference,
             BigDecimal amountCop,
@@ -21,5 +23,11 @@ public interface PaymentGatewayPort {
     }
 
     record PaymentResult(boolean approved, String reference, String message) {
+    }
+
+    record RefundRequest(String orderReference, BigDecimal amountCop) {
+    }
+
+    record RefundResult(boolean approved, String reference, String message) {
     }
 }

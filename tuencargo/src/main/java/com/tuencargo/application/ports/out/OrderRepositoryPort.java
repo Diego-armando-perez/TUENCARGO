@@ -12,6 +12,8 @@ public interface OrderRepositoryPort {
 
     Optional<Order> findById(Long id);
 
+    boolean existsByQuotationId(Long quotationId);
+
     List<Order> findByUserId(Long userId);
 
     List<Order> findAll();

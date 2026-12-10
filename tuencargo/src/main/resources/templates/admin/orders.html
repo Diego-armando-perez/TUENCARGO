@@ -13,13 +13,13 @@
             <a class="btn btn-ghost btn-sm" th:href="@{/admin/rates}">Tarifas</a>
         </div>
         <p class="muted">Avanza cada pedido por la máquina de estados:
-            Pendiente de pago → Comprado → En bodega → En tránsito → Entregado.</p>
+            Pendiente de pago → Comprado → En bodega → En tránsito → En aduana → Entregado.</p>
 
         <div class="table-wrap" th:if="${!#lists.isEmpty(orders)}">
             <table>
                 <thead>
                 <tr><th>Pedido</th><th>Cliente</th><th>Producto</th><th>Total COP</th>
-                    <th>Estado</th><th>Siguiente</th><th></th></tr>
+                    <th>Peso est.</th><th>Peso real</th><th>Estado</th><th>Siguiente</th><th></th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="o : ${orders}">
@@ -27,11 +27,25 @@
                     <td th:text="${o.customerEmail}">cliente@correo.com</td>
                     <td th:text="${o.productName}">Producto</td>
                     <td th:text="'$' + ${#numbers.formatDecimal(o.totalCop, 1, 'POINT', 0, 'COMMA')}">0</td>
+                    <td th:text="${o.estimatedWeightLb != null
+                            ? #numbers.formatDecimal(o.estimatedWeightLb, 1, 'POINT', 3, 'COMMA') + ' lb'
+                            : '—'}">—</td>
+                    <td th:text="${o.actualWeightLb != null
+                            ? #numbers.formatDecimal(o.actualWeightLb, 1, 'POINT', 3, 'COMMA') + ' lb'
+                            : 'Sin registrar'}">—</td>
                     <td><span class="badge"
                               th:classappend="${'badge-' + #strings.toLowerCase(o.status.name())}"
                               th:text="${o.status.label()}">Estado</span></td>
                     <td th:text="${o.status.nextLogisticStatus() != null ? o.status.nextLogisticStatus().label() : '—'}">—</td>
                     <td class="nowrap">
+                        <form th:action="@{/admin/orders/{id}/weight(id=${o.id})}" method="post" class="inline"
+                              th:if="${o.status.name() == 'COMPRADO' || o.status.name() == 'EN_BODEGA'}">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="number" name="weightLb" step="0.001" min="0.001" required
+                                   th:value="${o.actualWeightLb}" placeholder="lb"
+                                   style="width:5.5rem;min-height:36px;padding:.25rem .4rem">
+                            <button class="btn btn-ghost btn-sm" type="submit">Pesar</button>
+                        </form>
                         <form th:action="@{/admin/orders/{id}/advance(id=${o.id})}" method="post" class="inline"
                               th:if="${o.status.nextLogisticStatus() != null}">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">

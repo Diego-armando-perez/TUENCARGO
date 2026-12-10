@@ -41,6 +41,8 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
         entity.productName = order.productName();
         entity.store = order.store();
         entity.totalCop = order.totalCop();
+        entity.estimatedWeightLb = order.estimatedWeightLb();
+        entity.actualWeightLb = order.actualWeightLb();
         entity.status = order.status();
         entity.createdAt = order.createdAt();
         entity.updatedAt = order.updatedAt();
@@ -55,6 +57,12 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
     @Transactional(readOnly = true)
     public Optional<Order> findById(Long id) {
         return repository.findWithEventsById(id).map(OrderPersistenceAdapter::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByQuotationId(Long quotationId) {
+        return repository.existsByQuotationId(quotationId);
     }
 
     @Override
@@ -96,6 +104,7 @@ public class OrderPersistenceAdapter implements OrderRepositoryPort {
                 .toList();
         return new Order(entity.id, entity.orderNumber, entity.userId, entity.customerEmail,
                 entity.quotationId, entity.productName, entity.store, entity.totalCop, entity.status,
-                entity.createdAt, entity.updatedAt, events);
+                entity.createdAt, entity.updatedAt, entity.estimatedWeightLb, entity.actualWeightLb,
+                events);
     }
 }

@@ -36,7 +36,7 @@ public class OrderEntity {
     @Column(nullable = false, length = 160)
     public String customerEmail;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     public Long quotationId;
 
     @Column(nullable = false, length = 300)
@@ -47,6 +47,12 @@ public class OrderEntity {
 
     @Column(nullable = false, precision = 16, scale = 2)
     public BigDecimal totalCop;
+
+    @Column(precision = 10, scale = 3)
+    public BigDecimal estimatedWeightLb;
+
+    @Column(precision = 10, scale = 3)
+    public BigDecimal actualWeightLb;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

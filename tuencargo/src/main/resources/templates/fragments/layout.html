@@ -18,6 +18,7 @@
             <a th:href="@{/quotations/new}" th:if="${cu != null}">Cotizar</a>
             <a th:href="@{/quotations}" th:if="${cu != null}">Cotizaciones</a>
             <a th:href="@{/orders}" th:if="${cu != null}">Pedidos</a>
+            <a th:href="@{/prealerts}" th:if="${cu != null}">Pre-alertas</a>
             <a th:href="@{/notifications}" th:if="${cu != null}">Buzón</a>
             <a th:href="@{/admin}" th:if="${isAdmin}">Administración</a>
             <a th:href="@{/login}" th:if="${cu == null}">Ingresar</a>

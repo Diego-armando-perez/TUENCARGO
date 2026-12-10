@@ -16,9 +16,18 @@ public final class User {
     private final Role role;
     private final String lockerAddress;
     private final Instant createdAt;
+    private final boolean emailVerified;
+    private final String verificationTokenHash;
+    private final Instant verificationTokenExpiresAt;
 
     public User(Long id, String fullName, String email, String passwordHash, Role role,
                 String lockerAddress, Instant createdAt) {
+        this(id, fullName, email, passwordHash, role, lockerAddress, createdAt, true, null, null);
+    }
+
+    public User(Long id, String fullName, String email, String passwordHash, Role role,
+                String lockerAddress, Instant createdAt, boolean emailVerified,
+                String verificationTokenHash, Instant verificationTokenExpiresAt) {
         this.id = id;
         this.fullName = Objects.requireNonNull(fullName, "fullName");
         this.email = Objects.requireNonNull(email, "email");
@@ -26,6 +35,9 @@ public final class User {
         this.role = Objects.requireNonNull(role, "role");
         this.lockerAddress = lockerAddress;
         this.createdAt = createdAt == null ? Instant.now() : createdAt;
+        this.emailVerified = emailVerified;
+        this.verificationTokenHash = verificationTokenHash;
+        this.verificationTokenExpiresAt = verificationTokenExpiresAt;
     }
 
     public static User registered(String fullName, String email, String passwordHash, Role role,
@@ -33,8 +45,24 @@ public final class User {
         return new User(null, fullName, email, passwordHash, role, lockerAddress, createdAt);
     }
 
+    /**
+     * Cuenta recién creada: queda pendiente de activación por enlace.
+     */
+    public static User pending(String fullName, String email, String passwordHash, Role role,
+                               String lockerAddress, Instant createdAt, String verificationTokenHash,
+                               Instant verificationTokenExpiresAt) {
+        return new User(null, fullName, email, passwordHash, role, lockerAddress, createdAt,
+                false, verificationTokenHash, verificationTokenExpiresAt);
+    }
+
     public User withId(Long newId) {
-        return new User(newId, fullName, email, passwordHash, role, lockerAddress, createdAt);
+        return new User(newId, fullName, email, passwordHash, role, lockerAddress, createdAt,
+                emailVerified, verificationTokenHash, verificationTokenExpiresAt);
+    }
+
+    public User markVerified() {
+        return new User(id, fullName, email, passwordHash, role, lockerAddress, createdAt,
+                true, null, null);
     }
 
     public Long id() {
@@ -63,6 +91,18 @@ public final class User {
 
     public Instant createdAt() {
         return createdAt;
+    }
+
+    public boolean emailVerified() {
+        return emailVerified;
+    }
+
+    public String verificationTokenHash() {
+        return verificationTokenHash;
+    }
+
+    public Instant verificationTokenExpiresAt() {
+        return verificationTokenExpiresAt;
     }
 
     public boolean isAdmin() {

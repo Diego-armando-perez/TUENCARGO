@@ -48,6 +48,18 @@ class DomainRulesTest {
                 () -> order.changeStatus(OrderStatus.ENTREGADO, "Salto inválido", Instant.now()));
     }
 
+    @Test
+    void elSeguimientoIncluyeLaEtapaDeAduana() {
+        assertTrue(OrderStatus.EN_TRANSITO.canTransitionTo(OrderStatus.EN_ADUANA));
+        assertTrue(OrderStatus.EN_ADUANA.canTransitionTo(OrderStatus.ENTREGADO));
+        assertEquals(OrderStatus.EN_ADUANA, OrderStatus.EN_TRANSITO.nextLogisticStatus());
+        assertEquals("En aduana", OrderStatus.EN_ADUANA.label());
+        assertThrows(DomainException.class, () -> {
+            Order order = crearPedido();
+            order.changeStatus(OrderStatus.EN_ADUANA, "Salto inválido", Instant.now());
+        });
+    }
+
     private Order crearPedido() {
         return new Order(1L, "TC-20261116-0001", 1L, "cliente@tuencargo.com", 1L, "Producto",
                 "Amazon US", new BigDecimal("500000"), OrderStatus.PENDIENTE_PAGO, Instant.now(),

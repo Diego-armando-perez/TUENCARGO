@@ -3,6 +3,7 @@ package com.tuencargo.domain.model;
 import com.tuencargo.domain.exception.DomainException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,11 +24,21 @@ public final class Order {
     private final OrderStatus status;
     private final Instant createdAt;
     private final Instant updatedAt;
+    private final BigDecimal estimatedWeightLb;
+    private final BigDecimal actualWeightLb;
     private final List<OrderEvent> events;
 
     public Order(Long id, String orderNumber, Long userId, String customerEmail, Long quotationId,
                  String productName, String store, BigDecimal totalCop, OrderStatus status,
                  Instant createdAt, Instant updatedAt, List<OrderEvent> events) {
+        this(id, orderNumber, userId, customerEmail, quotationId, productName, store, totalCop,
+                status, createdAt, updatedAt, null, null, events);
+    }
+
+    public Order(Long id, String orderNumber, Long userId, String customerEmail, Long quotationId,
+                 String productName, String store, BigDecimal totalCop, OrderStatus status,
+                 Instant createdAt, Instant updatedAt, BigDecimal estimatedWeightLb,
+                 BigDecimal actualWeightLb, List<OrderEvent> events) {
         this.id = id;
         this.orderNumber = orderNumber;
         this.userId = userId;
@@ -39,6 +50,8 @@ public final class Order {
         this.status = status;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+        this.estimatedWeightLb = estimatedWeightLb;
+        this.actualWeightLb = actualWeightLb;
         this.events = List.copyOf(events);
     }
 
@@ -48,7 +61,7 @@ public final class Order {
         history.add(new OrderEvent(OrderStatus.PENDIENTE_PAGO, now, "Pedido creado desde la cotización"));
         return new Order(null, orderNumber, userId, customerEmail, quotation.id(),
                 quotation.productName(), quotation.store(), quotation.breakdown().totalCop(),
-                OrderStatus.PENDIENTE_PAGO, now, now, history);
+                OrderStatus.PENDIENTE_PAGO, now, now, quotation.weightLb(), null, history);
     }
 
     public Order changeStatus(OrderStatus target, String note, Instant now) {
@@ -58,12 +71,31 @@ public final class Order {
         List<OrderEvent> history = new ArrayList<>(events);
         history.add(new OrderEvent(target, now, note));
         return new Order(id, orderNumber, userId, customerEmail, quotationId, productName, store,
-                totalCop, target, createdAt, now, history);
+                totalCop, target, createdAt, now, estimatedWeightLb, actualWeightLb, history);
+    }
+
+    /**
+     * Registra el peso real pesado en bodega y reemplaza el total con el desglose
+     * recalculado. Solo se permite antes del despacho.
+     */
+    public Order registerActualWeight(BigDecimal weightLb, MoneyBreakdown newBreakdown, Instant now) {
+        if (weightLb == null || weightLb.signum() <= 0) {
+            throw new DomainException("El peso real debe ser mayor que cero");
+        }
+        if (status != OrderStatus.COMPRADO && status != OrderStatus.EN_BODEGA) {
+            throw new DomainException("El peso real solo se registra antes del despacho");
+        }
+        BigDecimal scaled = weightLb.setScale(3, RoundingMode.HALF_UP);
+        List<OrderEvent> history = new ArrayList<>(events);
+        history.add(new OrderEvent(status, now, "Peso real registrado: " + scaled.toPlainString()
+                + " lb. Total actualizado a $" + newBreakdown.totalCop() + " COP"));
+        return new Order(id, orderNumber, userId, customerEmail, quotationId, productName, store,
+                newBreakdown.totalCop(), status, createdAt, now, estimatedWeightLb, scaled, history);
     }
 
     public Order withId(Long newId) {
         return new Order(newId, orderNumber, userId, customerEmail, quotationId, productName, store,
-                totalCop, status, createdAt, updatedAt, events);
+                totalCop, status, createdAt, updatedAt, estimatedWeightLb, actualWeightLb, events);
     }
 
     public boolean isPayable() {
@@ -112,6 +144,14 @@ public final class Order {
 
     public Instant updatedAt() {
         return updatedAt;
+    }
+
+    public BigDecimal estimatedWeightLb() {
+        return estimatedWeightLb;
+    }
+
+    public BigDecimal actualWeightLb() {
+        return actualWeightLb;
     }
 
     public List<OrderEvent> events() {

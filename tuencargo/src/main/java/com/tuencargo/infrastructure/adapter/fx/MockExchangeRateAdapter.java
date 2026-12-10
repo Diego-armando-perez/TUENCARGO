@@ -2,6 +2,7 @@ package com.tuencargo.infrastructure.adapter.fx;
 
 import com.tuencargo.application.ports.out.ExchangeRatePort;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -11,6 +12,8 @@ import java.math.BigDecimal;
  * (tuencargo.fx.usd-cop) sin tocar el dominio.
  */
 @Component
+@ConditionalOnProperty(prefix = "tuencargo.integrations", name = "fx",
+        havingValue = "mock", matchIfMissing = true)
 public class MockExchangeRateAdapter implements ExchangeRatePort {
 
     private final BigDecimal usdToCop;

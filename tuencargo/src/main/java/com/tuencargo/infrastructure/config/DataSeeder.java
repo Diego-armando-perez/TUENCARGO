@@ -6,6 +6,8 @@ import com.tuencargo.application.ports.out.WarehouseRateRepositoryPort;
 import com.tuencargo.domain.model.Role;
 import com.tuencargo.domain.model.User;
 import com.tuencargo.domain.model.WarehouseRate;
+import com.tuencargo.infrastructure.persistence.entity.OrderNumberSequenceEntity;
+import com.tuencargo.infrastructure.persistence.repository.JpaOrderNumberSequenceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -28,13 +31,16 @@ public class DataSeeder implements ApplicationRunner {
     private final UserRepositoryPort users;
     private final WarehouseRateRepositoryPort rates;
     private final PasswordHasherPort hasher;
+    private final JpaOrderNumberSequenceRepository sequences;
     private final Clock clock;
 
     public DataSeeder(UserRepositoryPort users, WarehouseRateRepositoryPort rates,
-                      PasswordHasherPort hasher, Clock clock) {
+                      PasswordHasherPort hasher, JpaOrderNumberSequenceRepository sequences,
+                      Clock clock) {
         this.users = users;
         this.rates = rates;
         this.hasher = hasher;
+        this.sequences = sequences;
         this.clock = clock;
     }
 
@@ -48,7 +54,19 @@ public class DataSeeder implements ApplicationRunner {
                     new BigDecimal("10.00"), new BigDecimal("19.00"), true));
             log.info("Seeder: tarifa de bodega estandar creada");
         }
-        log.info("Credenciales de prueba -> ADMIN: admin@tuencargo.com / Admin123* | USER: cliente@tuencargo.com / Cliente123*");
+        seedOrderNumberSequence();
+    }
+
+    private void seedOrderNumberSequence() {
+        if (sequences.findById(1L).isPresent()) {
+            return;
+        }
+        OrderNumberSequenceEntity sequence = new OrderNumberSequenceEntity();
+        sequence.id = 1L;
+        sequence.sequenceDate = LocalDate.of(1970, 1, 1);
+        sequence.lastValue = 0;
+        sequences.save(sequence);
+        log.info("Seeder: contador diario de pedidos inicializado");
     }
 
     private void seedUser(String fullName, String email, String rawPassword, Role role, String locker) {
