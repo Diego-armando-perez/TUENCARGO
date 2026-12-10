@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis pre-alertas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card">
+        <div class="card-head">
+            <h1>Mis pre-alertas</h1>
+            <a class="btn btn-primary btn-sm" th:href="@{/prealerts/new}">Nueva pre-alerta</a>
+        </div>
+        <p class="muted">Avisa los paquetes que compraste por tu cuenta. Con la guía y la
+            transportadora podemos recibirlos en tu casillero de Miami.</p>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(preAlerts)}">
+            <table>
+                <thead>
+                <tr><th>Guía</th><th>Transportadora</th><th>Tienda</th><th>Descripción</th>
+                    <th>Valor USD</th><th>Peso lb</th><th>Llegada estimada</th><th>Estado</th>
+                    <th>Registrada</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${preAlerts}">
+                    <td class="mono" th:text="${p.trackingNumber}">1Z0000000000000001</td>
+                    <td th:text="${p.carrier.label()}">Amazon</td>
+                    <td th:text="${p.store}">Tienda</td>
+                    <td th:text="${p.description}">Producto</td>
+                    <td th:text="${p.declaredValueUsd != null
+                            ? 'US$ ' + #numbers.formatDecimal(p.declaredValueUsd, 1, 'POINT', 2, 'COMMA')
+                            : '—'}">—</td>
+                    <td th:text="${p.weightLb != null
+                            ? #numbers.formatDecimal(p.weightLb, 1, 'POINT', 3, 'COMMA')
+                            : '—'}">—</td>
+                    <td th:text="${p.estimatedArrival != null ? @fmt.date(p.estimatedArrival) : '—'}">—</td>
+                    <td><span class="badge"
+                              th:classappend="${'badge-' + #strings.toLowerCase(p.status.name())}"
+                              th:text="${p.status.label()}">Pendiente</span></td>
+                    <td th:text="${@fmt.dt(p.createdAt)}">01/01/2026</td>
+                    <td><a th:href="@{/prealerts/{id}(id=${p.id})}">Ver</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="muted" th:if="${#lists.isEmpty(preAlerts)}">
+            Aún no tienes pre-alertas. <a th:href="@{/prealerts/new}">Registra la primera</a>
+            con la guía de tu paquete.
+        </p>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

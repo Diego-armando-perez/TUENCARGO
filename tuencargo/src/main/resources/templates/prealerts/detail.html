@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detalle de la pre-alerta')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+
+<main class="container">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <span class="pill">Pre-alerta</span>
+                <h1 class="mono" th:text="${preAlert.trackingNumber}">1Z0000000000000001</h1>
+            </div>
+            <a class="btn btn-ghost btn-sm" th:href="@{/prealerts}">Volver</a>
+        </div>
+
+        <p th:text="${preAlert.description}">Descripción del paquete</p>
+
+        <dl class="detail-list">
+            <div><dt>Transportadora</dt>
+                <dd th:text="${preAlert.carrier.label()}">Amazon</dd></div>
+            <div><dt>Tienda</dt>
+                <dd th:text="${preAlert.store}">Tienda</dd></div>
+            <div><dt>Estado</dt>
+                <dd><span class="badge"
+                          th:classappend="${'badge-' + #strings.toLowerCase(preAlert.status.name())}"
+                          th:text="${preAlert.status.label()}">Pendiente</span></dd></div>
+            <div><dt>Valor declarado</dt>
+                <dd th:text="${preAlert.declaredValueUsd != null
+                        ? 'US$ ' + #numbers.formatDecimal(preAlert.declaredValueUsd, 1, 'POINT', 2, 'COMMA')
+                        : 'No indicado'}">—</dd></div>
+            <div><dt>Peso estimado</dt>
+                <dd th:text="${preAlert.weightLb != null
+                        ? #numbers.formatDecimal(preAlert.weightLb, 1, 'POINT', 3, 'COMMA') + ' lb'
+                        : 'No indicado'}">—</dd></div>
+            <div><dt>Llegada estimada</dt>
+                <dd th:text="${preAlert.estimatedArrival != null
+                        ? @fmt.date(preAlert.estimatedArrival) : 'No indicada'}">—</dd></div>
+            <div><dt>Registrada</dt>
+                <dd th:text="${@fmt.dt(preAlert.createdAt)}">01/01/2026</dd></div>
+        </dl>
+
+        <p class="muted">Te avisaremos en el buzón cuando el paquete llegue a la bodega.</p>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

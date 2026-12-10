@@ -1,7 +1,7 @@
 package com.tuencargo.application.services;
 
+import com.tuencargo.application.ports.in.ExchangeRateUseCase;
 import com.tuencargo.application.ports.in.QuotationUseCase;
-import com.tuencargo.application.ports.out.ExchangeRatePort;
 import com.tuencargo.application.ports.out.QuotationRepositoryPort;
 import com.tuencargo.application.ports.out.StoreCatalogPort;
 import com.tuencargo.application.ports.out.WarehouseRateRepositoryPort;
@@ -32,12 +32,12 @@ public class QuotationService implements QuotationUseCase {
     private static final Duration VALIDITY = Duration.ofHours(24);
 
     private final StoreCatalogPort stores;
-    private final ExchangeRatePort exchangeRate;
+    private final ExchangeRateUseCase exchangeRate;
     private final QuotationRepositoryPort quotations;
     private final WarehouseRateRepositoryPort rates;
     private final Clock clock;
 
-    public QuotationService(StoreCatalogPort stores, ExchangeRatePort exchangeRate,
+    public QuotationService(StoreCatalogPort stores, ExchangeRateUseCase exchangeRate,
                             QuotationRepositoryPort quotations, WarehouseRateRepositoryPort rates,
                             Clock clock) {
         this.stores = stores;
@@ -60,7 +60,7 @@ public class QuotationService implements QuotationUseCase {
         StoreOffer baseOffer = offers.get(0);
         WarehouseRate rate = rates.findActive().stream().findFirst()
                 .orElseThrow(() -> new DomainException("No hay una tarifa de bodega activa"));
-        BigDecimal trm = exchangeRate.usdToCop();
+        BigDecimal trm = exchangeRate.currentUsdToCop();
         MoneyBreakdown breakdown = QuotationCalculator.calculate(baseOffer, rate, trm);
         Instant now = clock.instant();
         Quotation quotation = Quotation.create(userId, baseOffer, trm, rate.id(), breakdown, now,

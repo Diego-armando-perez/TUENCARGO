@@ -11,6 +11,7 @@ public enum OrderStatus {
     COMPRADO,
     EN_BODEGA,
     EN_TRANSITO,
+    EN_ADUANA,
     ENTREGADO,
     CANCELADO;
 
@@ -19,7 +20,8 @@ public enum OrderStatus {
             case PENDIENTE_PAGO -> EnumSet.of(COMPRADO, CANCELADO);
             case COMPRADO -> EnumSet.of(EN_BODEGA, CANCELADO);
             case EN_BODEGA -> EnumSet.of(EN_TRANSITO);
-            case EN_TRANSITO -> EnumSet.of(ENTREGADO);
+            case EN_TRANSITO -> EnumSet.of(EN_ADUANA);
+            case EN_ADUANA -> EnumSet.of(ENTREGADO);
             case ENTREGADO, CANCELADO -> EnumSet.noneOf(OrderStatus.class);
         };
     }
@@ -32,7 +34,8 @@ public enum OrderStatus {
         return switch (this) {
             case COMPRADO -> EN_BODEGA;
             case EN_BODEGA -> EN_TRANSITO;
-            case EN_TRANSITO -> ENTREGADO;
+            case EN_TRANSITO -> EN_ADUANA;
+            case EN_ADUANA -> ENTREGADO;
             default -> null;
         };
     }
@@ -43,6 +46,7 @@ public enum OrderStatus {
             case COMPRADO -> "Comprado";
             case EN_BODEGA -> "Recibido en bodega";
             case EN_TRANSITO -> "En tránsito";
+            case EN_ADUANA -> "En aduana";
             case ENTREGADO -> "Entregado";
             case CANCELADO -> "Cancelado";
         };

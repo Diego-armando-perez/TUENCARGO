@@ -15,6 +15,8 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, Long> {
     @Query("select o from OrderEntity o where o.id = :id")
     Optional<OrderEntity> findWithEventsById(@Param("id") Long id);
 
+    boolean existsByQuotationId(Long quotationId);
+
     List<OrderEntity> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     List<OrderEntity> findAllByOrderByCreatedAtDesc();

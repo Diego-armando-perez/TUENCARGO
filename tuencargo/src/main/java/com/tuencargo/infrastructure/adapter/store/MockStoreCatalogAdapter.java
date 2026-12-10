@@ -2,6 +2,7 @@ package com.tuencargo.infrastructure.adapter.store;
 
 import com.tuencargo.application.ports.out.StoreCatalogPort;
 import com.tuencargo.domain.model.StoreOffer;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -15,6 +16,8 @@ import java.util.Locale;
  * cotización -> comparación sin depender de scraping real ni de red.
  */
 @Component
+@ConditionalOnProperty(prefix = "tuencargo.integrations", name = "store",
+        havingValue = "mock", matchIfMissing = true)
 public class MockStoreCatalogAdapter implements StoreCatalogPort {
 
     private static final List<StoreProfile> STORES = List.of(

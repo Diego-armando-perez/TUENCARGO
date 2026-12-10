@@ -10,6 +10,7 @@ import com.tuencargo.domain.model.Order;
 import com.tuencargo.domain.model.OrderStatus;
 import com.tuencargo.domain.model.PaymentMethod;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 
@@ -33,6 +34,7 @@ public class PaymentService implements PaymentUseCase {
     }
 
     @Override
+    @Transactional
     public PaymentOutcome pay(Long orderId, Long userId, PaymentMethod method, String payerDocument) {
         Order order = orders.findById(orderId)
                 .orElseThrow(() -> new NotFoundException("El pedido no existe"));

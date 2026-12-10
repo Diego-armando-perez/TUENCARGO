@@ -17,6 +17,14 @@
             <dl class="detail-list">
                 <div><dt>Total</dt>
                     <dd th:text="'$' + ${#numbers.formatDecimal(order.totalCop, 1, 'POINT', 0, 'COMMA')} + ' COP'">0</dd></div>
+                <div><dt>Peso estimado</dt>
+                    <dd th:text="${order.estimatedWeightLb != null
+                            ? #numbers.formatDecimal(order.estimatedWeightLb, 1, 'POINT', 3, 'COMMA') + ' lb'
+                            : 'No indicado'}">—</dd></div>
+                <div><dt>Peso real</dt>
+                    <dd th:text="${order.actualWeightLb != null
+                            ? #numbers.formatDecimal(order.actualWeightLb, 1, 'POINT', 3, 'COMMA') + ' lb'
+                            : 'Pendiente de pesar en bodega'}">—</dd></div>
                 <div><dt>Estado actual</dt>
                     <dd><span class="badge" th:classappend="${'badge-' + #strings.toLowerCase(order.status.name())}"
                               th:text="${order.status.label()}">Estado</span></dd></div>

@@ -19,6 +19,7 @@ public class AuthenticatedUser implements UserDetails {
     private final String email;
     private final String passwordHash;
     private final Role role;
+    private final boolean emailVerified;
 
     public AuthenticatedUser(User user) {
         this.id = user.id();
@@ -26,6 +27,7 @@ public class AuthenticatedUser implements UserDetails {
         this.email = user.email();
         this.passwordHash = user.passwordHash();
         this.role = user.role();
+        this.emailVerified = user.emailVerified();
     }
 
     public Long id() {
@@ -80,6 +82,6 @@ public class AuthenticatedUser implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return emailVerified;
     }
 }

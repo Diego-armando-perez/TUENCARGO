@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -21,6 +22,7 @@ public class Formats {
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(BOGOTA);
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(BOGOTA);
+    private static final DateTimeFormatter LOCAL_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public String money(BigDecimal value) {
         if (value == null) {
@@ -38,5 +40,9 @@ public class Formats {
 
     public String date(Instant value) {
         return value == null ? "" : DATE.format(value);
+    }
+
+    public String date(LocalDate value) {
+        return value == null ? "" : LOCAL_DATE.format(value);
     }
 }

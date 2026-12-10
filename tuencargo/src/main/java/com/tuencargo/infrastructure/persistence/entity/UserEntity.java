@@ -38,4 +38,12 @@ public class UserEntity {
 
     @Column(nullable = false)
     public Instant createdAt;
+
+    @Column(nullable = false)
+    public boolean emailVerified;
+
+    @Column(length = 64, unique = true)
+    public String verificationTokenHash;
+
+    public Instant verificationTokenExpiresAt;
 }

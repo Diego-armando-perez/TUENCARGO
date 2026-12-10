@@ -14,5 +14,7 @@ public interface UserRepositoryPort {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByVerificationTokenHash(String verificationTokenHash);
+
     List<User> findAll();
 }

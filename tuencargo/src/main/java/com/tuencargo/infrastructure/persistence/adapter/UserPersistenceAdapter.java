@@ -31,6 +31,9 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
         entity.role = user.role();
         entity.lockerAddress = user.lockerAddress();
         entity.createdAt = user.createdAt();
+        entity.emailVerified = user.emailVerified();
+        entity.verificationTokenHash = user.verificationTokenHash();
+        entity.verificationTokenExpiresAt = user.verificationTokenExpiresAt();
         return toDomain(repository.save(entity));
     }
 
@@ -48,6 +51,13 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<User> findByVerificationTokenHash(String verificationTokenHash) {
+        return repository.findByVerificationTokenHash(verificationTokenHash)
+                .map(UserPersistenceAdapter::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<User> findAll() {
         return repository.findAllByOrderByFullNameAsc().stream()
                 .map(UserPersistenceAdapter::toDomain)
@@ -56,6 +66,7 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
 
     private static User toDomain(UserEntity entity) {
         return new User(entity.id, entity.fullName, entity.email, entity.passwordHash, entity.role,
-                entity.lockerAddress, entity.createdAt);
+                entity.lockerAddress, entity.createdAt, entity.emailVerified,
+                entity.verificationTokenHash, entity.verificationTokenExpiresAt);
     }
 }

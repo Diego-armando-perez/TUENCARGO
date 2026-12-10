@@ -3,6 +3,7 @@ package com.tuencargo.infrastructure.adapter.email;
 import com.tuencargo.application.ports.out.EmailPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Component;
  * La notificación también queda guardada en la base de datos (buzón del usuario).
  */
 @Component
+@ConditionalOnProperty(prefix = "tuencargo.integrations", name = "email",
+        havingValue = "mock", matchIfMissing = true)
 public class MockEmailAdapter implements EmailPort {
 
     private static final Logger log = LoggerFactory.getLogger(MockEmailAdapter.class);

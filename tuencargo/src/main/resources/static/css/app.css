@@ -300,7 +300,8 @@ header {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
     width: 100%;
     min-height: 44px;
     padding: .55rem .7rem;
@@ -312,10 +313,22 @@ header {
     background: #fff;
 }
 
+.field textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.field textarea:focus {
     outline: 2px solid rgba(15, 76, 129, .25);
     border-color: var(--primary);
+}
+
+.field-error {
+    color: var(--danger);
+    font-size: .8rem;
+    font-weight: 500;
 }
 
 /* ---------- Alertas ---------- */
@@ -412,13 +425,15 @@ thead th {
     color: var(--ok);
 }
 
-.badge-pendiente_pago {
+.badge-pendiente_pago,
+.badge-pendiente {
     background: var(--warn-bg);
     color: #7a4f04;
 }
 
 .badge-en_bodega,
-.badge-en_transito {
+.badge-en_transito,
+.badge-en_aduana {
     background: #e8f0fb;
     color: var(--primary);
 }
@@ -426,6 +441,11 @@ thead th {
 .badge-cancelado {
     background: var(--danger-bg);
     color: var(--danger);
+}
+
+.badge-recibida {
+    background: var(--ok-bg);
+    color: var(--ok);
 }
 
 .pill {

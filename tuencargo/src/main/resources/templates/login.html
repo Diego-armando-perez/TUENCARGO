@@ -9,7 +9,17 @@
         <h1>Ingresar</h1>
         <p class="muted">Accede con tu cuenta para cotizar y comprar.</p>
 
-        <div class="alert alert-ok" th:if="${registered}">Cuenta creada. Ya puedes iniciar sesión.</div>
+        <div class="alert alert-ok" th:if="${registered}">
+            Cuenta creada. Revisa tu correo y activa tu cuenta para poder ingresar.
+            <div th:if="${verificationLink}" style="margin-top:.5rem">
+                <strong>Modo desarrollo:</strong>
+                <a th:href="${verificationLink}">abrir el enlace de activación</a>
+            </div>
+        </div>
+        <div class="alert alert-ok" th:if="${verified}">Cuenta activada. Ya puedes iniciar sesión.</div>
+        <div class="alert alert-error" th:if="${verifyError}">
+            El enlace de activación no es válido o venció.
+        </div>
         <div class="alert alert-ok" th:if="${logout}">Cerraste sesión correctamente.</div>
         <div class="alert alert-error" th:if="${loginError}">Correo o contraseña incorrectos.</div>
 

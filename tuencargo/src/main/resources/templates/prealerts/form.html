@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nueva pre-alerta')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+
+<main class="container narrow">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="card">
+        <h1>Nueva pre-alerta</h1>
+        <p class="muted">Cuéntanos qué paquete viene en camino. La guía y la transportadora
+            deben coincidir con lo que reporta la tienda.</p>
+
+        <form th:action="@{/prealerts}" th:object="${form}" method="post" class="stack">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="alert alert-error" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Error</p>
+            </div>
+
+            <label class="field">
+                <span>Número de guía</span>
+                <input type="text" th:field="*{trackingNumber}" minlength="5" maxlength="60"
+                       placeholder="1Z999AA10123456784" autocomplete="off">
+                <span class="field-error" th:if="${#fields.hasErrors('trackingNumber')}"
+                      th:errors="*{trackingNumber}">Error</span>
+            </label>
+
+            <label class="field">
+                <span>Transportadora</span>
+                <select th:field="*{carrier}">
+                    <option value="">Selecciona una opción</option>
+                    <option th:each="carrier : ${carriers}" th:value="${carrier}"
+                            th:text="${carrier.label()}">Amazon</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('carrier')}"
+                      th:errors="*{carrier}">Error</span>
+            </label>
+
+            <label class="field">
+                <span>Tienda donde compraste</span>
+                <input type="text" th:field="*{store}" minlength="2" maxlength="80"
+                       placeholder="Amazon US">
+                <span class="field-error" th:if="${#fields.hasErrors('store')}"
+                      th:errors="*{store}">Error</span>
+            </label>
+
+            <label class="field">
+                <span>Descripción del paquete</span>
+                <textarea th:field="*{description}" minlength="3" maxlength="300"
+                          placeholder="Audífonos inalámbricos, caja pequeña"></textarea>
+                <span class="field-error" th:if="${#fields.hasErrors('description')}"
+                      th:errors="*{description}">Error</span>
+            </label>
+
+            <label class="field">
+                <span>Valor declarado en USD (opcional)</span>
+                <input type="number" th:field="*{declaredValueUsd}" min="0.01" step="0.01"
+                       placeholder="100.00">
+                <span class="field-error" th:if="${#fields.hasErrors('declaredValueUsd')}"
+                      th:errors="*{declaredValueUsd}">Error</span>
+            </label>
+
+            <label class="field">
+                <span>Peso estimado en libras (opcional)</span>
+                <input type="number" th:field="*{weightLb}" min="0.001" step="0.001"
+                       placeholder="2.0">
+                <span class="field-error" th:if="${#fields.hasErrors('weightLb')}"
+                      th:errors="*{weightLb}">Error</span>
+            </label>
+
+            <label class="field">
+                <span>Llegada estimada (opcional)</span>
+                <input type="date" th:field="*{estimatedArrival}">
+                <span class="field-error" th:if="${#fields.hasErrors('estimatedArrival')}"
+                      th:errors="*{estimatedArrival}">Error</span>
+            </label>
+
+            <div class="actions">
+                <button class="btn btn-primary" type="submit">Registrar pre-alerta</button>
+                <a class="btn btn-ghost" th:href="@{/prealerts}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
