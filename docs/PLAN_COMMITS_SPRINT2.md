@@ -21,12 +21,12 @@ Las ramas existen solo como punteros locales sobre `da38405`; falta que cada due
 | 3 | `feature/prealert` | Por confirmar | 2 | 28 pruebas, `BUILD SUCCESS` |
 | 4 | `feature/verification-weight` | Juan David Gil | 3 | 38 pruebas, `BUILD SUCCESS` |
 | 5 | `feature/business-rules` | Diego Pérez | 4 | 44 pruebas, `BUILD SUCCESS` |
-| 6 | `feature/integrations` | Juan David Gil | 5 | 53 pruebas, `BUILD SUCCESS` |
-| 7 | `feature/testing` | Thomas Rincón | 6 | 53 pruebas, `BUILD SUCCESS` |
-| 8 | `feature/docs` | Diego Pérez | 7 | 53 pruebas, `BUILD SUCCESS` |
+| 6 | `feature/integrations` | Juan David Gil | 5 | 59 pruebas, `BUILD SUCCESS` |
+| 7 | `feature/testing` | Thomas Rincón | 6 | 59 pruebas, `BUILD SUCCESS` |
+| 8 | `feature/docs` | Diego Pérez | 7 | 59 pruebas, `BUILD SUCCESS` |
 
 El conteo de pruebas es acumulado: cada fila suma las pruebas que agregó el módulo.
-La cobertura final medida es 61,1 % de líneas y 35,9 % de ramas.
+La cobertura final medida es 61,8 % de líneas y 37,4 % de ramas.
 El umbral configurado es 55 % de líneas y 30 % de ramas; NFR-08 pide 70 % y **no se alcanza**.
 
 > Dueños sugeridos según el historial de git y la especialidad de cada módulo.
@@ -187,15 +187,16 @@ El umbral configurado es 55 % de líneas y 30 % de ramas; NFR-08 pide 70 % y **n
 
 ---
 
-## 6. `feature/integrations` — selección por propiedad y respaldo de TRM
+## 6. `feature/integrations` — selección por propiedad, TRM real y respaldo
 
 **Dueño sugerido:** Juan David Gil
-**Objetivo:** cada integración detrás de un puerto y una propiedad; TRM con respaldo.
+**Objetivo:** cada integración detrás de un puerto y una propiedad; TRM real con respaldo.
 
 **Archivos**
 
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/store/MockStoreCatalogAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/fx/MockExchangeRateAdapter.java`
+- `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/fx/DatosAbiertosExchangeRateAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/payment/MockPsePaymentAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/adapter/email/MockEmailAdapter.java`
 - `tuencargo/src/main/java/com/tuencargo/application/ports/in/ExchangeRateUseCase.java`
@@ -207,14 +208,16 @@ El umbral configurado es 55 % de líneas y 30 % de ramas; NFR-08 pide 70 % y **n
 - `tuencargo/src/main/java/com/tuencargo/infrastructure/persistence/repository/JpaExchangeRateRepository.java`
 - `tuencargo/src/main/resources/db/migration/V6__exchange_rate_fallback.sql`
 - `tuencargo/src/main/resources/application.properties`
+- `tuencargo/src/main/resources/application-prod.properties`
 - `tuencargo/src/test/java/com/tuencargo/application/services/ExchangeRateServiceTest.java`
+- `tuencargo/src/test/java/com/tuencargo/infrastructure/adapter/fx/DatosAbiertosExchangeRateAdapterTest.java`
 - `tuencargo/src/test/java/com/tuencargo/infrastructure/config/IntegrationSelectionTest.java`
 
 **Mensajes de commit**
 
 1. `feat(integraciones): elegir cada adaptador por propiedad`
-2. `feat(trm): guardar la última tasa válida como respaldo`
-3. `test(trm): cubrir la caída de la fuente y el respaldo`
+2. `feat(trm): consultar la TRM oficial de datos.gov.co`
+3. `test(trm): cubrir la API real, los errores y el respaldo`
 
 ---
 
@@ -267,7 +270,7 @@ cd tuencargo
 
 En PowerShell: `.\mvnw.cmd clean verify`.
 
-Resultado esperado y ya medido: **53 pruebas**, cobertura 61,1 % de líneas y 35,9 % de ramas,
+Resultado esperado y ya medido: **59 pruebas**, cobertura 61,8 % de líneas y 37,4 % de ramas,
 `BUILD SUCCESS`.
 
 ## Pendientes que no bloquean los commits
@@ -278,4 +281,4 @@ Resultado esperado y ya medido: **53 pruebas**, cobertura 61,1 % de líneas y 35
 - Vistas que reciben dominio en vez de DTO (defecto 17).
 - Correo real: el adaptador simulado escribe en el log y en el buzón (defecto 18).
 - NFR-08: la cobertura no llega al 70 %.
-- Integraciones reales (scraping, TRM, PSE, SMTP) y PostgreSQL real: **NO VERIFICADO**.
+- Integraciones reales pendientes: scraping, PSE y SMTP. PostgreSQL real: **NO VERIFICADO**. La TRM real ya se probó contra datos.gov.co el 10/12/2026 (3486.37).

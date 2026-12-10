@@ -64,9 +64,9 @@ real: es **NO VERIFICADO**.
 ./mvnw clean verify
 ```
 
-Esto compila, ejecuta las 53 pruebas, valida el esquema con Flyway y Hibernate, y genera el reporte
+Esto compila, ejecuta las 59 pruebas, valida el esquema con Flyway y Hibernate, y genera el reporte
 JaCoCo en `target/site/jacoco/index.html`. La construcción falla si la cobertura baja de 55 % de
-líneas o 30 % de ramas.
+líneas o 30 % de ramas. Cobertura actual: 61,8 % de líneas y 37,4 % de ramas.
 
 ### Consola H2 (solo perfil `dev`)
 
@@ -130,15 +130,24 @@ adaptador, la aplicación no arranca.
 | Puerto | Propiedad | Valor por defecto | Adaptador simulado | Comportamiento |
 | --- | --- | --- | --- | --- |
 | `StoreCatalogPort` | `tuencargo.integrations.store` | `mock` | `MockStoreCatalogAdapter` | Genera ofertas deterministas en Amazon US, Walmart US y eBay US a partir del link. |
-| `ExchangeRatePort` | `tuencargo.integrations.fx` | `mock` | `MockExchangeRateAdapter` | TRM fija configurable en `tuencargo.fx.usd-cop` (4100.00 por defecto). |
+| `ExchangeRatePort` | `tuencargo.integrations.fx` | `mock` | `MockExchangeRateAdapter` o `DatosAbiertosExchangeRateAdapter` | `mock` usa una TRM fija; `datos-abiertos` consulta la TRM oficial de la Superfinanciera en datos.gov.co. |
 | `PaymentGatewayPort` | `tuencargo.integrations.payment` | `mock` | `MockPsePaymentAdapter` | Aprueba el pago salvo que el documento termine en `9`; también atiende reembolsos. |
 | `EmailPort` | `tuencargo.integrations.email` | `mock` | `MockEmailAdapter` | Escribe el correo en el log y en el buzón del usuario (tabla `notifications`). |
 
 La TRM que entrega el puerto se guarda en `exchange_rates`. Si la fuente falla, `ExchangeRateService`
 usa la última TRM válida como respaldo (FR-05, NFR-05).
 
-Ninguna integración se probó contra un proveedor real: scraping, TRM, PSE y SMTP reales son
-**NO VERIFICADO**.
+Para usar la TRM real en desarrollo:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--tuencargo.integrations.fx=datos-abiertos"
+```
+
+El perfil `prod` ya activa `datos-abiertos`. La fuente es el conjunto oficial de la Superfinanciera
+en `https://www.datos.gov.co/resource/32sa-8pi3.json`, sin credenciales. Se probó contra la API real
+el 10 de diciembre de 2026: devolvió 3486.37 COP/USD.
+
+Scraping, pasarela PSE y SMTP reales siguen **NO VERIFICADO**.
 
 ## 7. Arquitectura
 

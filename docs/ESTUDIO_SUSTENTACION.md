@@ -4,7 +4,7 @@ Documento de estudio del equipo. Curso: Ingeniería de Software 1, Universidad N
 Entrega: Incremento 1 del 18 de noviembre de 2026; cierre del Sprint 2 el 9 de diciembre de 2026. Repositorio: `https://github.com/Diego-armando-perez/TUENCARGO`.
 Todo dato de este archivo se leyó del código en `tuencargo/`. Las afirmaciones que no se pudieron comprobar se marcan con NO VERIFICADO.
 
-> **Actualización del Sprint 2 (9 de diciembre de 2026).** Las secciones que no se listan a continuación conservan el texto del Incremento 1. El Sprint 2 implementó verificación de cuenta por enlace, pre-alerta (FR-07), peso real en bodega (FR-09), estado "En aduana" (FR-08), reembolso al cancelar, Flyway con migraciones V1–V6, PostgreSQL en producción, JaCoCo con umbral, respaldo de TRM y selección de adaptadores por propiedad. Se actualizaron las secciones 1.3, 2.4, 5.4, 7, 8, 11, 12 y 13 con el estado real; las mediciones de los NFR están en la sección 13.2.
+> **Actualización del Sprint 2 (9 de diciembre de 2026; TRM real el 10 de diciembre).** Las secciones que no se listan a continuación conservan el texto del Incremento 1. El Sprint 2 implementó verificación de cuenta por enlace, pre-alerta (FR-07), peso real en bodega (FR-09), estado "En aduana" (FR-08), reembolso al cancelar, Flyway con migraciones V1–V6, PostgreSQL en producción, JaCoCo con umbral, TRM real desde datos.gov.co con respaldo y selección de adaptadores por propiedad. Se actualizaron las secciones 1.3, 2.4, 5.4, 7, 8, 11, 12 y 13 con el estado real; las mediciones de los NFR están en la sección 13.2.
 
 ---
 
@@ -36,10 +36,10 @@ El rol vive en el enum `Role`, en `tuencargo/src/main/java/com/tuencargo/domain/
 | Estado | Elementos | Evidencia |
 | --- | --- | --- |
 | Implementado real | Registro, login, sesión, casillero, cotización, comparación, pedido, máquina de estados, pago, tarifas, buzón, RBAC, CSRF | Controladores en `infrastructure/web`, servicios en `application/services` |
-| Simulado detrás de puertos | Catálogo de tiendas, TRM, pasarela de pago, envío de correo | `MockStoreCatalogAdapter`, `MockExchangeRateAdapter`, `MockPsePaymentAdapter`, `MockEmailAdapter`, elegidos por `tuencargo.integrations.*` |
-| Implementado en Sprint 2 | Pre-alerta (FR-07), verificación de cuenta por enlace, peso real en bodega, "En aduana", reembolso al cancelar, Flyway V1–V6, PostgreSQL en producción, JaCoCo, respaldo de TRM | `PreAlert`, `AuthService#verify`, `OrderService#registerActualWeight`, `OrderStatus.EN_ADUANA`, `V1`–`V6`, `pom.xml`, `ExchangeRateService` |
+| Simulado detrás de puertos | Catálogo de tiendas, pasarela de pago, envío de correo | `MockStoreCatalogAdapter`, `MockPsePaymentAdapter`, `MockEmailAdapter`, elegidos por `tuencargo.integrations.*` |
+| Implementado en Sprint 2 | Pre-alerta (FR-07), verificación de cuenta por enlace, peso real en bodega, "En aduana", reembolso al cancelar, Flyway V1–V6, PostgreSQL en producción, JaCoCo, TRM real con respaldo | `PreAlert`, `AuthService#verify`, `OrderService#registerActualWeight`, `OrderStatus.EN_ADUANA`, `V1`–`V6`, `pom.xml`, `ExchangeRateService`, `DatosAbiertosExchangeRateAdapter` |
 
-La interfaz, el backend y la base de datos son reales. Solo los cuatro sistemas externos están simulados.
+La interfaz, el backend y la base de datos son reales. El catálogo de tiendas, la pasarela de pago y el correo están simulados. La TRM tiene un adaptador real seleccionable y un simulador para desarrollo y pruebas.
 
 ---
 
@@ -380,7 +380,7 @@ Rutas reales tomadas de las anotaciones `@GetMapping` y `@PostMapping`.
 3. `QuotationService#create` valida el esquema de la URL.
 4. `MockStoreCatalogAdapter#findOffers` devuelve tres ofertas.
 5. `WarehouseRateRepositoryPort#findActive` entrega la tarifa activa.
-6. `ExchangeRateUseCase#currentUsdToCop` entrega la TRM de `tuencargo.fx.usd-cop`, la guarda como respaldo y usa la última válida si la fuente falla.
+6. `ExchangeRateUseCase#currentUsdToCop` entrega la TRM del adaptador elegido (`mock` o `datos-abiertos`), la guarda como respaldo y usa la última válida si la fuente falla.
 7. `QuotationCalculator#calculate` calcula el desglose.
 8. `Quotation.create` fija `expiresAt` en 24 horas.
 9. `QuotationPersistenceAdapter#save` guarda la fila en `quotations`.
@@ -606,20 +606,23 @@ La revisión de CSS es estática. La verificación en navegadores reales a 360 p
 
 ---
 
-## 11. Adaptadores simulados
+## 11. Adaptadores externos
 
 ### 11.1 Qué simula cada adaptador
 
 | Adaptador | Puerto | Comportamiento real en el código |
 | --- | --- | --- |
 | `MockStoreCatalogAdapter` | `StoreCatalogPort` | Genera tres ofertas deterministas: Amazon US, Walmart US y eBay US. Usa el `hashCode` de la URL como semilla. El precio base está entre 19.99 y 199.98 USD. El peso base está entre 0.5 y 4.9 libras. Los factores son 1.00/1.00, 0.88/1.10 y 1.12/0.90. No usa red |
-| `MockExchangeRateAdapter` | `ExchangeRatePort` | Devuelve el valor de `tuencargo.fx.usd-cop`. El valor por defecto es 4100.00 |
+| `MockExchangeRateAdapter` | `ExchangeRatePort` | Devuelve el valor de `tuencargo.fx.usd-cop`. El valor por defecto es 4100.00. Es el modo por defecto en `dev` y en pruebas |
+| `DatosAbiertosExchangeRateAdapter` | `ExchangeRatePort` | Consulta la TRM oficial de la Superfinanciera en `https://www.datos.gov.co/resource/32sa-8pi3.json`, filtra por la fecha vigente en `America/Bogota` y devuelve `valor` como `BigDecimal`. No requiere credenciales. Se activa con `tuencargo.integrations.fx=datos-abiertos` |
 | `MockPsePaymentAdapter` | `PaymentGatewayPort` | Aprueba el pago salvo que el documento termine en `9`. Genera la referencia `PSE-` con 8 caracteres. Registra el resultado en el log. También atiende `refund` con referencias `REV-` |
 | `MockEmailAdapter` | `EmailPort` | Escribe `[CORREO SIMULADO]` en el log con destinatario, asunto y cuerpo. No envía correo real |
 
-Cada adaptador se registra solo si su propiedad vale `mock` (o si falta): `tuencargo.integrations.store`, `tuencargo.integrations.fx`, `tuencargo.integrations.payment` y `tuencargo.integrations.email`. Para un proveedor real se registra otro bean del mismo puerto y se cambia el valor; si el modo no tiene adaptador, la aplicación no arranca. La prueba `IntegrationSelectionTest` cubre la selección.
+Cada adaptador simulado se registra solo si su propiedad vale `mock` (o si falta): `tuencargo.integrations.store`, `tuencargo.integrations.fx`, `tuencargo.integrations.payment` y `tuencargo.integrations.email`. La TRM real se registra con `tuencargo.integrations.fx=datos-abiertos`; el perfil `prod` ya la activa. Si el modo no tiene adaptador, la aplicación no arranca. La prueba `IntegrationSelectionTest` cubre la selección.
 
-La TRM tiene respaldo: `ExchangeRateService` guarda la última TRM válida en la tabla `exchange_rates` y la usa si la fuente falla o entrega un valor inválido.
+La TRM tiene respaldo: `ExchangeRateService` guarda la última TRM válida en la tabla `exchange_rates` y la usa si la fuente falla o entrega un valor inválido. El adaptador real se probó contra la API el 10 de diciembre de 2026: devolvió 3486.37 COP/USD.
+
+Se eligió el conjunto de datos de datos.gov.co porque el servicio SDMX del Banco de la República (`totoro.banrep.gov.co`) respondió "Sitio en Mantenimiento" en la misma fecha. Ambos publican la TRM oficial; si Banrep vuelve a estar disponible, basta con escribir otro adaptador del mismo puerto. El flujo completo se probó desde la interfaz: una cotización real mostró "TRM aplicada $3.486,37 COP", la fila quedó en `exchange_rates`, y al apuntar el adaptador a una URL inválida la cotización siguiente usó ese valor guardado como respaldo.
 
 ### 11.2 Por qué la simulación no viola la rúbrica
 
@@ -627,7 +630,7 @@ La rúbrica exige "No UI Mocking for Core Flows": los flujos del Sprint 1 deben 
 
 En TuEncargo eso se cumple. El formulario de cotización está en `quotations/form.html`. El controlador es `QuotationController`. El servicio es `QuotationService`. La fila se guarda en la tabla `quotations`. El cliente ve el total real calculado por `QuotationCalculator`.
 
-Lo simulado son los cuatro sistemas de terceros: scraping de tiendas, TRM oficial, pasarela PSE y servidor SMTP. Están detrás de puertos. Cambiar un adaptador no cambia el dominio, ni el controlador, ni la base de datos.
+El catálogo de tiendas, la pasarela PSE y el servidor SMTP siguen simulados. La TRM ya tiene adaptador real. Todos están detrás de puertos. Cambiar un adaptador no cambia el dominio, ni el controlador, ni la base de datos.
 La prueba de que el flujo es real: los datos persisten en H2 y sobreviven al reinicio de la aplicación.
 
 ---
@@ -648,19 +651,20 @@ El Sprint 2 agregó pruebas de `AuthService`, `OrderService`, `PaymentService`, 
 ### 12.2 Resultado real de `./mvnw clean verify` (9 de diciembre de 2026)
 
 ```text
-Tests run: 53, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 59, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-JaCoCo quedó configurado en `pom.xml` con reporte en `target/site/jacoco` y umbral mínimo de 55 % de líneas y 30 % de ramas. Cobertura medida: **61,1 % de líneas (740/1212) y 35,9 % de ramas (109/304)**. El NFR-08 pide 70 %; todavía no se alcanza.
+JaCoCo quedó configurado en `pom.xml` con reporte en `target/site/jacoco` y umbral mínimo de 55 % de líneas y 30 % de ramas. Cobertura medida: **61,8 % de líneas (773/1251) y 37,4 % de ramas (119/318)**. El NFR-08 pide 70 %; todavía no se alcanza.
 
 ### 12.3 Pruebas del Sprint 2
 
 1. JaCoCo con umbral en `pom.xml` y reporte publicado como artefacto en `.github/workflows/ci.yml`.
 2. Pruebas de servicio con JUnit 5 y Mockito para `AuthService`, `QuotationService`, `OrderService`, `PaymentService`, `PreAlertService` y `ExchangeRateService`.
 3. Pruebas de integración con H2 en memoria para `OrderPersistenceAdapter`, migraciones Flyway y validación del esquema.
-4. Prueba de selección de adaptadores por propiedad.
-5. Medición de NFR-01 y NFR-02 con `scripts/load-smoke.ps1` (sección 13.2).
+4. Prueba de selección de adaptadores por propiedad, incluido `datos-abiertos`.
+5. Pruebas del adaptador real de TRM con un servidor HTTP local: valor válido, respuesta vacía, HTTP distinto de 200, valor no numérico y valor cero.
+6. Medición de NFR-01 y NFR-02 con `scripts/load-smoke.ps1` (sección 13.2).
 
 ---
 
@@ -691,10 +695,10 @@ Estados usados: Implementado, Parcial, En progreso, Diferido.
 | NFR-02 | Cotización menor o igual a 8 s en p95 | Cumplido en desarrollo | `scripts/load-smoke.ps1`: 100 cotizaciones concurrentes con sesión propia, p95 = 733 ms y máximo 845 ms. Catálogo local sin red; en producción es NO VERIFICADO |
 | NFR-03 | Contraseñas con BCrypt, TLS, sin datos de tarjeta | Parcial | `BCryptPasswordHasherAdapter` y ausencia de campos de tarjeta. TLS no está configurado en desarrollo |
 | NFR-04 | Solo ADMIN accede a funciones administrativas | Implementado | `SecurityConfig` con `hasRole("ADMIN")`, `AuthenticatedUser#isAdmin` |
-| NFR-05 | Cotizar con la última TRM válida si falla la API | Implementado | `ExchangeRateService` guarda la última TRM en `exchange_rates` (V6) y la usa si la fuente falla. Probado con dobles; el proveedor real es NO VERIFICADO |
+| NFR-05 | Cotizar con la última TRM válida si falla la API | Implementado | `ExchangeRateService` guarda la última TRM en `exchange_rates` (V6) y la usa si la fuente falla. `DatosAbiertosExchangeRateAdapter` consulta la API oficial; probado contra datos.gov.co el 10/12/2026 (3486.37) y con fallos simulados |
 | NFR-06 | Flujo cotizar → pagar sin ayuda externa | En progreso | Los formularios conservan datos y muestran mensajes. No hay prueba con usuarios. La medición es NO VERIFICADO |
 | NFR-07 | Diseño adaptable desde 360 px | Implementado por revisión de CSS | `app.css` con `min-width: 320px` y media queries en 640 px y 960 px. La prueba en navegadores es NO VERIFICADO |
-| NFR-08 | Pruebas unitarias y cobertura mayor o igual a 70 % | Parcial | 53 pruebas y JaCoCo con umbral 55 %/30 %. Cobertura medida: 61,1 % de líneas y 35,9 % de ramas. No alcanza el 70 % |
+| NFR-08 | Pruebas unitarias y cobertura mayor o igual a 70 % | Parcial | 59 pruebas y JaCoCo con umbral 55 %/30 %. Cobertura medida: 61,8 % de líneas y 37,4 % de ramas. No alcanza el 70 % |
 
 ---
 
@@ -711,9 +715,9 @@ Estados usados: Implementado, Parcial, En progreso, Diferido.
 | 7 | No hay verificación de cuenta por enlace | Cualquier correo inventado puede registrarse | Resuelto: token de un solo uso, hash SHA-256, TTL 24 h y login bloqueado hasta activar |
 | 8 | `/h2-console` es pública y sin CSRF | Cualquier persona con acceso al puerto lee toda la base | Resuelto parcialmente: la consola solo se registra en el perfil dev. En dev sigue pública y sin CSRF |
 | 9 | `DataSeeder` escribe las contraseñas en el log | Las credenciales quedan en archivos de log | Resuelto: el seeder no registra contraseñas |
-| 10 | No hay JaCoCo ni meta de cobertura medida | No se sabe qué porcentaje del código está probado | Resuelto: JaCoCo con umbral 55 % de líneas y 30 % de ramas. Cobertura actual: 61,1 % / 35,9 % |
+| 10 | No hay JaCoCo ni meta de cobertura medida | No se sabe qué porcentaje del código está probado | Resuelto: JaCoCo con umbral 55 % de líneas y 30 % de ramas. Cobertura actual: 61,8 % / 37,4 % |
 | 11 | NFR-01 y NFR-02 no están medidos | No hay evidencia de rendimiento para la sustentación | Resuelto en desarrollo: p95 de 12 ms en lecturas y 733 ms en cotizaciones con 100 peticiones concurrentes |
-| 12 | NFR-05 no tiene respaldo real de TRM | Si la TRM real falla, no hay valor anterior | Resuelto: última TRM válida en `exchange_rates` y respaldo en `ExchangeRateService` |
+| 12 | NFR-05 no tiene respaldo real de TRM | Si la TRM real falla, no hay valor anterior | Resuelto: adaptador real de datos.gov.co, última TRM válida en `exchange_rates` y respaldo en `ExchangeRateService` |
 | 13 | No hay HTTPS en desarrollo | El tráfico viaja sin cifrar | Configurar TLS en el despliegue y en el proxy |
 | 14 | El número de pedido usa cuatro dígitos aleatorios por día | Puede existir una colisión y fallar el guardado por `UNIQUE` | Resuelto: contador diario `order_number_sequence` con bloqueo pesimista |
 | 15 | No hay límite de intentos de inicio de sesión | Un atacante puede probar contraseñas sin freno | Agregar bloqueo temporal o limitación de tasa |
@@ -728,7 +732,7 @@ Estados usados: Implementado, Parcial, En progreso, Diferido.
 Estado al 9 de diciembre de 2026:
 
 1. Lógica de negocio: hecho pre-alerta (FR-07), verificación de cuenta, peso real en bodega, "En aduana" y reembolso por cancelación. **Pendiente:** consolidación de paquetes.
-2. Integraciones: hecha la selección por propiedad y el respaldo de TRM. **Pendiente:** scraping real, API de TRM, pasarela PSE en sandbox y SMTP real.
+2. Integraciones: hecha la selección por propiedad, el respaldo de TRM y la TRM real desde datos.gov.co. **Pendiente:** scraping real, pasarela PSE en sandbox y SMTP real.
 3. Pruebas: hechos JUnit 5, Mockito, pruebas de persistencia, JaCoCo y CI. **Pendiente:** MockMvc y llegar al 70 %.
 4. Persistencia: hecho Flyway, claves foráneas, índices y `@Transactional`.
 5. Operación: hechos los perfiles `dev` y `prod`, PostgreSQL y consola H2 solo en dev. **Pendiente:** HTTPS.
@@ -828,16 +832,17 @@ En producción el perfil `prod` usa PostgreSQL; los respaldos programados siguen
 #### Pregunta 1
 
 **¿Qué pruebas automatizadas existen y qué verifican?**
-Hay 53 pruebas en 17 archivos.
+Hay 59 pruebas en 18 archivos.
 Cubren reglas de dominio, servicios, persistencia, migraciones, controladores y selección de adaptadores.
 `DomainRulesTest` verifica el desglose de la cotización y la máquina de estados.
 `AuthServiceTest` cubre registro, verificación y login bloqueado.
 `OrderServiceTest` cubre peso real, avance de estado, cancelación y reembolso.
 `PreAlertServiceTest` cubre guía única y normalización.
 `ExchangeRateServiceTest` cubre el respaldo de TRM.
+`DatosAbiertosExchangeRateAdapterTest` cubre la consulta real con un servidor HTTP local y sus errores.
 `IntegrationSelectionTest` verifica que cada propiedad elige el adaptador correcto.
 `FlywayMigrationTest` y `SchemaValidationTest` verifican el esquema.
-El resultado real es `Tests run: 53, Failures: 0, Errors: 0`.
+El resultado real es `Tests run: 59, Failures: 0, Errors: 0`.
 
 #### Pregunta 2
 
@@ -852,7 +857,7 @@ Esa diferencia de tiempo es una razón práctica para probar la lógica de negoc
 
 **¿Qué falta para medir la cobertura al 70 %?**
 JaCoCo ya está en `pom.xml` y se ejecuta en `mvn verify`. El reporte queda en `target/site/jacoco`.
-La cobertura medida es 61,1 % de líneas y 35,9 % de ramas.
+La cobertura medida es 61,8 % de líneas y 37,4 % de ramas.
 El umbral configurado es 55 % de líneas y 30 % de ramas para no romper la construcción.
 Para llegar al 70 % del NFR-08 falta cubrir controladores, `WarehouseRateService` y más ramas de los adaptadores.
 El reporte se publica como artefacto en `.github/workflows/ci.yml`.
@@ -879,7 +884,7 @@ Con `1020304050` el pago se aprueba y el pedido pasa a `COMPRADO`.
 
 **¿Qué casos borde no están cubiertos hoy?**
 Ya hay prueba de cotización vencida en `OrderServiceTest` y `OrderServiceIntegrationTest`.
-Siguen sin prueba la TRM en cero, el documento de pago con menos de 6 caracteres y una tarifa de bodega inactiva.
+Siguen sin prueba la TRM en cero dentro de `QuotationCalculator`, el documento de pago con menos de 6 caracteres y una tarifa de bodega inactiva.
 Hay pruebas de persistencia con H2 y del panel admin, pero no una prueba `MockMvc` del RBAC.
 
 #### Pregunta 7
@@ -896,7 +901,7 @@ La prueba automática de ese caso todavía no existe.
 **¿Qué evidencia de calidad entregan al instructor?**
 El historial de Git con los commits por integrante. Ese dato sale de `git log --format="%an"`.
 Los Pull Requests con revisor distinto al autor, según `docs/PLAN_PUSH.md` y `docs/PLAN_COMMITS_SPRINT2.md`.
-El resultado de `./mvnw clean verify` en verde: 53 pruebas, 0 fallos, con JaCoCo y umbral de cobertura.
+El resultado de `./mvnw clean verify` en verde: 59 pruebas, 0 fallos, con JaCoCo y umbral de cobertura.
 El reporte JaCoCo en `target/site/jacoco/index.html`.
 El README con prerrequisitos, comando único y credenciales.
 La matriz de trazabilidad de la sección 13 de este documento.
@@ -982,7 +987,7 @@ El ancho se puede reducir en el navegador para mostrar el diseño de una columna
 **¿Por qué usaron arquitectura hexagonal?**
 Porque el problema tiene cuatro sistemas externos que cambian con frecuencia: tiendas, TRM, pasarela y correo.
 Con puertos y adaptadores el dominio no depende de ninguno de esos sistemas.
-Hoy los cuatro son simuladores. Mañana son servicios reales con el mismo contrato.
+Hoy la TRM ya tiene adaptador real; los otros tres siguen simulados y mañana pueden ser servicios reales con el mismo contrato.
 La regla `infrastructure → application → domain` se comprobó: `domain` no importa Spring ni JPA.
 El costo es más interfaces, pero el cambio queda aislado en un solo archivo.
 
@@ -1167,7 +1172,7 @@ Así no se revela si el pedido existe.
 **¿Qué está simulado y por qué eso no viola la regla de "sin mocks en flujos core"?**
 La regla prohíbe simular la interfaz o el flujo principal.
 Aquí la interfaz es Thymeleaf real, el backend son controladores y servicios reales, y la base es H2 real.
-Solo están simulados los cuatro sistemas de terceros, detrás de puertos.
+Solo están simulados el catálogo de tiendas, la pasarela y el correo; la TRM tiene adaptador real, todo detrás de puertos.
 Los datos que produce la simulación se guardan en tablas reales y sobreviven al reinicio.
 Cambiar un adaptador no cambia el flujo ni la base.
 

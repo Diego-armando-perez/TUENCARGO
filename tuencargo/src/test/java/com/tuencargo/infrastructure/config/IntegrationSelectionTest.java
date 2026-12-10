@@ -5,11 +5,15 @@ import com.tuencargo.application.ports.out.ExchangeRatePort;
 import com.tuencargo.application.ports.out.PaymentGatewayPort;
 import com.tuencargo.application.ports.out.StoreCatalogPort;
 import com.tuencargo.infrastructure.adapter.email.MockEmailAdapter;
+import com.tuencargo.infrastructure.adapter.fx.DatosAbiertosExchangeRateAdapter;
 import com.tuencargo.infrastructure.adapter.fx.MockExchangeRateAdapter;
 import com.tuencargo.infrastructure.adapter.payment.MockPsePaymentAdapter;
 import com.tuencargo.infrastructure.adapter.store.MockStoreCatalogAdapter;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.Clock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,16 +21,28 @@ class IntegrationSelectionTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withPropertyValues("tuencargo.fx.usd-cop=4200.00")
+            .withBean(Clock.class, Clock::systemUTC)
+            .withBean(ObjectMapper.class, ObjectMapper::new)
             .withUserConfiguration(MockStoreCatalogAdapter.class, MockExchangeRateAdapter.class,
-                    MockPsePaymentAdapter.class, MockEmailAdapter.class);
+                    MockPsePaymentAdapter.class, MockEmailAdapter.class,
+                    DatosAbiertosExchangeRateAdapter.class);
 
     @Test
     void porDefectoRegistraTodosLosAdaptadoresSimulados() {
         runner.run(context -> {
             assertThat(context).hasSingleBean(StoreCatalogPort.class);
-            assertThat(context).hasSingleBean(ExchangeRatePort.class);
+            assertThat(context).hasSingleBean(MockExchangeRateAdapter.class);
             assertThat(context).hasSingleBean(PaymentGatewayPort.class);
             assertThat(context).hasSingleBean(EmailPort.class);
+        });
+    }
+
+    @Test
+    void elModoDatosAbiertosUsaLaTrmRealYRetiraElSimulado() {
+        runner.withPropertyValues("tuencargo.integrations.fx=datos-abiertos").run(context -> {
+            assertThat(context).hasSingleBean(ExchangeRatePort.class);
+            assertThat(context).hasSingleBean(DatosAbiertosExchangeRateAdapter.class);
+            assertThat(context).doesNotHaveBean(MockExchangeRateAdapter.class);
         });
     }
 
