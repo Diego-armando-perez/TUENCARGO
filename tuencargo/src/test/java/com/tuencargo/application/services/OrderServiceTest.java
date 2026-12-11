@@ -201,6 +201,55 @@ class OrderServiceTest {
     }
 
     @Test
+    void avanzaTodoElCicloLogisticoCuandoTienePesoRealYRechazaEstadosFinales() {
+        Order boughtWithWeight = order(OrderStatus.COMPRADO, new BigDecimal("2.500"));
+        when(orders.findById(5L)).thenReturn(Optional.of(boughtWithWeight));
+        when(orders.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Order inWarehouse = service.advanceLogisticStatus(5L, "   ");
+        assertEquals(OrderStatus.EN_BODEGA, inWarehouse.status());
+
+        when(orders.findById(5L)).thenReturn(Optional.of(inWarehouse));
+        Order inTransit = service.advanceLogisticStatus(5L, "Despachado");
+        assertEquals(OrderStatus.EN_TRANSITO, inTransit.status());
+
+        when(orders.findById(5L)).thenReturn(Optional.of(inTransit));
+        Order inCustoms = service.advanceLogisticStatus(5L, "Aduana");
+        assertEquals(OrderStatus.EN_ADUANA, inCustoms.status());
+
+        when(orders.findById(5L)).thenReturn(Optional.of(inCustoms));
+        Order delivered = service.advanceLogisticStatus(5L, "Entregado");
+        assertEquals(OrderStatus.ENTREGADO, delivered.status());
+
+        when(orders.findById(5L)).thenReturn(Optional.of(delivered));
+        assertThrows(DomainException.class, () -> service.advanceLogisticStatus(5L, "Extra"));
+    }
+
+    @Test
+    void validaPertenenciaYConsultasDePedidos() {
+        when(quotations.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(com.tuencargo.domain.exception.NotFoundException.class,
+                () -> service.createFromQuotation(99L, USER_ID));
+
+        Quotation ofOther = quotation(QuotationStatus.VIGENTE, NOW.plusSeconds(3600));
+        when(quotations.findById(QUOTATION_ID)).thenReturn(Optional.of(ofOther));
+        assertThrows(com.tuencargo.domain.exception.NotFoundException.class,
+                () -> service.createFromQuotation(QUOTATION_ID, 999L));
+
+        when(orders.findById(5L)).thenReturn(Optional.of(order(OrderStatus.PENDIENTE_PAGO, null)));
+        assertThrows(com.tuencargo.domain.exception.NotFoundException.class,
+                () -> service.cancel(5L, 999L));
+
+        when(orders.findById(88L)).thenReturn(Optional.empty());
+        assertThrows(com.tuencargo.domain.exception.NotFoundException.class, () -> service.get(88L));
+
+        when(orders.findByUserId(USER_ID)).thenReturn(List.of(order(OrderStatus.COMPRADO, null)));
+        when(orders.findAll()).thenReturn(List.of(order(OrderStatus.COMPRADO, null)));
+        assertEquals(1, service.listByUser(USER_ID).size());
+        assertEquals(1, service.listAll().size());
+    }
+
+    @Test
     void lasOperacionesDeEscrituraSonTransaccionales() throws Exception {
         Transactional create = OrderService.class
                 .getMethod("createFromQuotation", Long.class, Long.class)

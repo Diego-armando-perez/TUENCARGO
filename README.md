@@ -17,7 +17,7 @@ Proyecto del curso **Ingeniería de Software 1** — Universidad Nacional de Col
 | Migraciones | Flyway (`V1`–`V6`) |
 | Contraseñas | BCrypt |
 | Build | Maven Wrapper (`mvnw`) |
-| Calidad | JUnit 5, Mockito, JaCoCo (umbral 55 % líneas / 30 % ramas) y CI en GitHub Actions |
+| Calidad | JUnit 5, Mockito, MockMvc, JaCoCo (umbral 70 % líneas / 45 % ramas) y CI en GitHub Actions |
 | Arquitectura | Hexagonal (puertos y adaptadores) |
 
 ## 2. Prerrequisitos
@@ -64,9 +64,9 @@ real: es **NO VERIFICADO**.
 ./mvnw clean verify
 ```
 
-Esto compila, ejecuta las 53 pruebas, valida el esquema con Flyway y Hibernate, y genera el reporte
-JaCoCo en `target/site/jacoco/index.html`. La construcción falla si la cobertura baja de 55 % de
-líneas o 30 % de ramas.
+Esto compila, ejecuta todas las pruebas automatizadas (dominio, servicios, persistencia, migraciones, seguridad RBAC y MockMvc), valida el esquema con Flyway y Hibernate, y genera el reporte
+JaCoCo en `target/site/jacoco/index.html`. La construcción falla si la cobertura baja de 70 % de
+líneas o 45 % de ramas.
 
 ### Consola H2 (solo perfil `dev`)
 
@@ -81,12 +81,13 @@ En el perfil `prod` la consola no se registra.
 Con la aplicación en ejecución, en otra terminal:
 
 ```powershell
-powershell -File scripts/load-smoke.ps1 -BaseUrl http://127.0.0.1:8080 -Users 100
+powershell -ExecutionPolicy Bypass -File scripts/load-smoke.ps1 -BaseUrl http://127.0.0.1:8080 -Users 100
 ```
 
-Resultado medido el 9 de diciembre de 2026 en desarrollo: lecturas p95 = 12 ms y cotizaciones
-p95 = 733 ms con 100 peticiones concurrentes. Es una medición local, con H2 y adaptadores
-simulados; en producción es NO VERIFICADO.
+Resultado medido el 11 de diciembre de 2026 en desarrollo (con TRM real cacheada de la
+Superfinanciera): lecturas `p95 = 12 ms` (`max = 16 ms`) y cotizaciones `p95 = 3.014 ms`
+(`max = 3.032 ms`) con 100 peticiones concurrentes. Es una medición local con H2; en producción con
+PostgreSQL sigue siendo NO VERIFICADO.
 
 ## 4. Cuentas preconfiguradas
 
@@ -120,25 +121,27 @@ dirección de casillero en Miami.
 10. **ADMIN → Tarifas de bodega**: crea una tarifa nueva y verifica que la anterior se desactiva y
     que las siguientes cotizaciones usan la nueva tarifa.
 
-## 6. Integraciones externas (simuladas y seleccionables)
+## 6. Integraciones externas (seleccionables por propiedad)
 
 Cada sistema externo está detrás de un puerto. El adaptador se elige por propiedad, con
-`@ConditionalOnProperty`; el valor `mock` activa el adaptador simulado incluido. Para conectar un
-proveedor real se registra un bean del mismo puerto y se cambia el valor. Si el valor no tiene
-adaptador, la aplicación no arranca.
+`@ConditionalOnProperty`. La TRM usa por defecto la API oficial real de la Superintendencia
+Financiera (`real`), mientras que tiendas, pagos y correo usan adaptadores simulados (`mock`).
+Para cambiar de proveedor basta con registrar un bean del mismo puerto y cambiar la propiedad.
+Si el valor no tiene adaptador, la aplicación no arranca.
 
-| Puerto | Propiedad | Valor por defecto | Adaptador simulado | Comportamiento |
+| Puerto | Propiedad | Valor por defecto | Adaptador activo | Comportamiento |
 | --- | --- | --- | --- | --- |
 | `StoreCatalogPort` | `tuencargo.integrations.store` | `mock` | `MockStoreCatalogAdapter` | Genera ofertas deterministas en Amazon US, Walmart US y eBay US a partir del link. |
-| `ExchangeRatePort` | `tuencargo.integrations.fx` | `mock` | `MockExchangeRateAdapter` | TRM fija configurable en `tuencargo.fx.usd-cop` (4100.00 por defecto). |
+| `ExchangeRatePort` | `tuencargo.integrations.fx` | `real` | `SfcExchangeRateAdapter` | Consulta la TRM oficial vigente en Datos Abiertos (Superintendencia Financiera) con timeout y caché en memoria; con `mock` usa `MockExchangeRateAdapter` (`tuencargo.fx.usd-cop`). |
 | `PaymentGatewayPort` | `tuencargo.integrations.payment` | `mock` | `MockPsePaymentAdapter` | Aprueba el pago salvo que el documento termine en `9`; también atiende reembolsos. |
 | `EmailPort` | `tuencargo.integrations.email` | `mock` | `MockEmailAdapter` | Escribe el correo en el log y en el buzón del usuario (tabla `notifications`). |
 
-La TRM que entrega el puerto se guarda en `exchange_rates`. Si la fuente falla, `ExchangeRateService`
-usa la última TRM válida como respaldo (FR-05, NFR-05).
+La TRM que entrega el puerto se guarda en `exchange_rates`. Si la fuente externa falla o agota el
+tiempo de espera, `ExchangeRateService` usa la última TRM válida como respaldo (FR-05, NFR-05).
+El seeder registra una TRM inicial de respaldo si la tabla está vacía para evitar fallos en el
+primer arranque sin conexión.
 
-Ninguna integración se probó contra un proveedor real: scraping, TRM, PSE y SMTP reales son
-**NO VERIFICADO**.
+Las integraciones de scraping, PSE y SMTP reales siguen siendo **NO VERIFICADO**.
 
 ## 7. Arquitectura
 

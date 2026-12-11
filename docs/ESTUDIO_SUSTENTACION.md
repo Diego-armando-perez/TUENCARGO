@@ -613,13 +613,13 @@ La revisión de CSS es estática. La verificación en navegadores reales a 360 p
 | Adaptador | Puerto | Comportamiento real en el código |
 | --- | --- | --- |
 | `MockStoreCatalogAdapter` | `StoreCatalogPort` | Genera tres ofertas deterministas: Amazon US, Walmart US y eBay US. Usa el `hashCode` de la URL como semilla. El precio base está entre 19.99 y 199.98 USD. El peso base está entre 0.5 y 4.9 libras. Los factores son 1.00/1.00, 0.88/1.10 y 1.12/0.90. No usa red |
-| `MockExchangeRateAdapter` | `ExchangeRatePort` | Devuelve el valor de `tuencargo.fx.usd-cop`. El valor por defecto es 4100.00 |
+| `SfcExchangeRateAdapter` (`real`, por defecto) / `MockExchangeRateAdapter` (`mock`) | `ExchangeRatePort` | Con `real` consulta la TRM oficial vigente de la Superintendencia Financiera vía Datos Abiertos (`mcec-87by.json`) con timeout de 3 s y caché en memoria de 6 h. Con `mock` devuelve `tuencargo.fx.usd-cop` (`4100.00`) |
 | `MockPsePaymentAdapter` | `PaymentGatewayPort` | Aprueba el pago salvo que el documento termine en `9`. Genera la referencia `PSE-` con 8 caracteres. Registra el resultado en el log. También atiende `refund` con referencias `REV-` |
 | `MockEmailAdapter` | `EmailPort` | Escribe `[CORREO SIMULADO]` en el log con destinatario, asunto y cuerpo. No envía correo real |
 
-Cada adaptador se registra solo si su propiedad vale `mock` (o si falta): `tuencargo.integrations.store`, `tuencargo.integrations.fx`, `tuencargo.integrations.payment` y `tuencargo.integrations.email`. Para un proveedor real se registra otro bean del mismo puerto y se cambia el valor; si el modo no tiene adaptador, la aplicación no arranca. La prueba `IntegrationSelectionTest` cubre la selección.
+Cada adaptador se selecciona por propiedad (`tuencargo.integrations.store`, `tuencargo.integrations.fx`, `tuencargo.integrations.payment` y `tuencargo.integrations.email`). Por defecto `fx` usa `real` (`SfcExchangeRateAdapter`) en ejecución y `mock` en pruebas; los otros tres usan `mock`. Si el modo configurado no tiene adaptador, la aplicación no arranca. La prueba `IntegrationSelectionTest` cubre la selección.
 
-La TRM tiene respaldo: `ExchangeRateService` guarda la última TRM válida en la tabla `exchange_rates` y la usa si la fuente falla o entrega un valor inválido.
+La TRM tiene respaldo real (NFR-05): `ExchangeRateService` guarda la última TRM válida en la tabla `exchange_rates` y la usa si la fuente falla o agota el timeout; además `DataSeeder` siembra un respaldo inicial si la tabla está vacía.
 
 ### 11.2 Por qué la simulación no viola la rúbrica
 
@@ -643,24 +643,25 @@ La prueba de que el flujo es real: los datos persisten en H2 y sobreviven al rei
 | `src/test/java/com/tuencargo/DomainRulesTest.java` | `elSeguimientoIncluyeLaEtapaDeAduana` | `EN_TRANSITO` → `EN_ADUANA` → `ENTREGADO` y el salto inválido se rechaza |
 | `src/test/java/com/tuencargo/TuencargoApplicationTests.java` | `contextLoads` | El contexto de Spring arranca con el perfil de prueba y H2 en memoria |
 
-El Sprint 2 agregó pruebas de `AuthService`, `OrderService`, `PaymentService`, `QuotationService`, `PreAlertService`, `ExchangeRateService`, `OrderNumberAdapter`, `OrderPersistenceAdapter`, migraciones Flyway, validación de esquema y selección de integraciones.
+El Sprint 2 agregó pruebas completas de dominio (`DomainRulesTest`, `PreAlertTest`), servicios (`AuthService`, `OrderService`, `PaymentService`, `QuotationService`, `PreAlertService`, `ExchangeRateService`, `WarehouseRateService`, `NotificationService`), adaptadores (`SfcExchangeRateAdapterTest`, `MockAdaptersTest`), persistencia en H2 (`OrderNumberAdapter`, `OrderPersistenceAdapter`), migraciones Flyway, validación de esquema, selección de integraciones y pruebas `MockMvc` con Spring Security (`WebSecurityAndFlowMockMvcTest`: RBAC `403`, CSRF `403`, aislamiento `404` y flujos web completos).
 
-### 12.2 Resultado real de `./mvnw clean verify` (9 de diciembre de 2026)
+### 12.2 Resultado real de `./mvnw clean verify` (11 de diciembre de 2026)
 
 ```text
-Tests run: 53, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 89, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-JaCoCo quedó configurado en `pom.xml` con reporte en `target/site/jacoco` y umbral mínimo de 55 % de líneas y 30 % de ramas. Cobertura medida: **61,1 % de líneas (740/1212) y 35,9 % de ramas (109/304)**. El NFR-08 pide 70 %; todavía no se alcanza.
+JaCoCo quedó configurado en `pom.xml` con reporte en `target/site/jacoco` y umbral mínimo obligatorio de **70 % de líneas y 45 % de ramas** (NFR-08). Cobertura real medida: **95,82 % de líneas (1216/1269) y 84,76 % de ramas (278/328)**, con **99,3 %** en `application.services` y **88,2 %** en `infrastructure.web`.
 
 ### 12.3 Pruebas del Sprint 2
 
-1. JaCoCo con umbral en `pom.xml` y reporte publicado como artefacto en `.github/workflows/ci.yml`.
-2. Pruebas de servicio con JUnit 5 y Mockito para `AuthService`, `QuotationService`, `OrderService`, `PaymentService`, `PreAlertService` y `ExchangeRateService`.
-3. Pruebas de integración con H2 en memoria para `OrderPersistenceAdapter`, migraciones Flyway y validación del esquema.
-4. Prueba de selección de adaptadores por propiedad.
-5. Medición de NFR-01 y NFR-02 con `scripts/load-smoke.ps1` (sección 13.2).
+1. JaCoCo con umbral obligatorio ≥ 70 % de líneas / 45 % de ramas en `pom.xml` y reporte publicado como artefacto en `.github/workflows/ci.yml`.
+2. Pruebas de servicio con JUnit 5 y Mockito para todos los servicios (`AuthService`, `QuotationService`, `OrderService`, `PaymentService`, `PreAlertService`, `ExchangeRateService`, `WarehouseRateService` y `NotificationService`).
+3. Pruebas de integración con H2 en memoria para todos los adaptadores de persistencia, migraciones Flyway `V1`–`V6` y validación del esquema.
+4. Pruebas `MockMvc` con la cadena real de Spring Security (`WebSecurityAndFlowMockMvcTest`) cubriendo RBAC `403`, CSRF `403`, aislamiento por usuario `404`, verificación de cuenta y flujos cliente/admin.
+5. Pruebas de selección de adaptadores y del adaptador HTTP real de TRM (`SfcExchangeRateAdapterTest`).
+6. Medición de NFR-01 y NFR-02 con `scripts/load-smoke.ps1` (sección 13.2).
 
 ---
 
@@ -687,14 +688,14 @@ Estados usados: Implementado, Parcial, En progreso, Diferido.
 
 | ID | Requisito | Estado | Evidencia en el código |
 | --- | --- | --- | --- |
-| NFR-01 | Lecturas menores a 1,5 s en p95 con 100 usuarios | Cumplido en desarrollo | `scripts/load-smoke.ps1`: 100 GET /login concurrentes, p95 = 12 ms y máximo 25 ms. Medición local, H2 y una sola máquina; en producción es NO VERIFICADO |
-| NFR-02 | Cotización menor o igual a 8 s en p95 | Cumplido en desarrollo | `scripts/load-smoke.ps1`: 100 cotizaciones concurrentes con sesión propia, p95 = 733 ms y máximo 845 ms. Catálogo local sin red; en producción es NO VERIFICADO |
+| NFR-01 | Lecturas menores a 1,5 s en p95 con 100 usuarios | Cumplido en desarrollo | `scripts/load-smoke.ps1` (11/12/2026): 100 GET `/login` concurrentes, `p50 = 7 ms`, `p95 = 12 ms` y máximo `16 ms`. Medición local con H2; en producción es NO VERIFICADO |
+| NFR-02 | Cotización menor o igual a 8 s en p95 | Cumplido en desarrollo | `scripts/load-smoke.ps1` (11/12/2026): 100 cotizaciones concurrentes con sesión propia y TRM real cacheada, `p50 = 1.257 ms`, `p95 = 3.014 ms` y máximo `3.032 ms`. Medición local con H2; en producción es NO VERIFICADO |
 | NFR-03 | Contraseñas con BCrypt, TLS, sin datos de tarjeta | Parcial | `BCryptPasswordHasherAdapter` y ausencia de campos de tarjeta. TLS no está configurado en desarrollo |
-| NFR-04 | Solo ADMIN accede a funciones administrativas | Implementado | `SecurityConfig` con `hasRole("ADMIN")`, `AuthenticatedUser#isAdmin` |
-| NFR-05 | Cotizar con la última TRM válida si falla la API | Implementado | `ExchangeRateService` guarda la última TRM en `exchange_rates` (V6) y la usa si la fuente falla. Probado con dobles; el proveedor real es NO VERIFICADO |
+| NFR-04 | Solo ADMIN accede a funciones administrativas | Implementado y probado | `SecurityConfig` con `hasRole("ADMIN")`, `AuthenticatedUser#isAdmin` y prueba automática `MockMvc` (`USER → 403`, `ADMIN → 200`) |
+| NFR-05 | Cotizar con la última TRM válida si falla la API | Implementado y verificado | `SfcExchangeRateAdapter` consulta la TRM oficial real (Datos Abiertos / Superfinanciera, verificada en vivo) y `ExchangeRateService` guarda y usa el respaldo en `exchange_rates` (V6) si falla la fuente |
 | NFR-06 | Flujo cotizar → pagar sin ayuda externa | En progreso | Los formularios conservan datos y muestran mensajes. No hay prueba con usuarios. La medición es NO VERIFICADO |
 | NFR-07 | Diseño adaptable desde 360 px | Implementado por revisión de CSS | `app.css` con `min-width: 320px` y media queries en 640 px y 960 px. La prueba en navegadores es NO VERIFICADO |
-| NFR-08 | Pruebas unitarias y cobertura mayor o igual a 70 % | Parcial | 53 pruebas y JaCoCo con umbral 55 %/30 %. Cobertura medida: 61,1 % de líneas y 35,9 % de ramas. No alcanza el 70 % |
+| NFR-08 | Pruebas unitarias y cobertura mayor o igual a 70 % | Implementado y cumplido | 89 pruebas en verde y JaCoCo con umbral obligatorio 70 %/45 %. Cobertura medida: **95,82 % de líneas** y **84,76 % de ramas** (99,3 % en servicios) |
 
 ---
 
@@ -711,9 +712,9 @@ Estados usados: Implementado, Parcial, En progreso, Diferido.
 | 7 | No hay verificación de cuenta por enlace | Cualquier correo inventado puede registrarse | Resuelto: token de un solo uso, hash SHA-256, TTL 24 h y login bloqueado hasta activar |
 | 8 | `/h2-console` es pública y sin CSRF | Cualquier persona con acceso al puerto lee toda la base | Resuelto parcialmente: la consola solo se registra en el perfil dev. En dev sigue pública y sin CSRF |
 | 9 | `DataSeeder` escribe las contraseñas en el log | Las credenciales quedan en archivos de log | Resuelto: el seeder no registra contraseñas |
-| 10 | No hay JaCoCo ni meta de cobertura medida | No se sabe qué porcentaje del código está probado | Resuelto: JaCoCo con umbral 55 % de líneas y 30 % de ramas. Cobertura actual: 61,1 % / 35,9 % |
-| 11 | NFR-01 y NFR-02 no están medidos | No hay evidencia de rendimiento para la sustentación | Resuelto en desarrollo: p95 de 12 ms en lecturas y 733 ms en cotizaciones con 100 peticiones concurrentes |
-| 12 | NFR-05 no tiene respaldo real de TRM | Si la TRM real falla, no hay valor anterior | Resuelto: última TRM válida en `exchange_rates` y respaldo en `ExchangeRateService` |
+| 10 | No hay JaCoCo ni meta de cobertura medida | No se sabe qué porcentaje del código está probado | Resuelto: JaCoCo con umbral obligatorio 70 % de líneas y 45 % de ramas. Cobertura actual: 95,82 % / 84,76 % |
+| 11 | NFR-01 y NFR-02 no están medidos | No hay evidencia de rendimiento para la sustentación | Resuelto en desarrollo (11/12/2026): p95 de 12 ms en lecturas y 3.014 ms en cotizaciones con 100 peticiones concurrentes y TRM real cacheada |
+| 12 | NFR-05 no tiene respaldo real de TRM | Si la TRM real falla, no hay valor anterior | Resuelto: `SfcExchangeRateAdapter` conectado a la Superfinanciera (Datos Abiertos) + última TRM válida en `exchange_rates` y respaldo en `ExchangeRateService` |
 | 13 | No hay HTTPS en desarrollo | El tráfico viaja sin cifrar | Configurar TLS en el despliegue y en el proxy |
 | 14 | El número de pedido usa cuatro dígitos aleatorios por día | Puede existir una colisión y fallar el guardado por `UNIQUE` | Resuelto: contador diario `order_number_sequence` con bloqueo pesimista |
 | 15 | No hay límite de intentos de inicio de sesión | Un atacante puede probar contraseñas sin freno | Agregar bloqueo temporal o limitación de tasa |
@@ -725,11 +726,11 @@ Estados usados: Implementado, Parcial, En progreso, Diferido.
 
 ## 15. Hoja de ruta del Sprint 2
 
-Estado al 9 de diciembre de 2026:
+Estado al 11 de diciembre de 2026:
 
 1. Lógica de negocio: hecho pre-alerta (FR-07), verificación de cuenta, peso real en bodega, "En aduana" y reembolso por cancelación. **Pendiente:** consolidación de paquetes.
-2. Integraciones: hecha la selección por propiedad y el respaldo de TRM. **Pendiente:** scraping real, API de TRM, pasarela PSE en sandbox y SMTP real.
-3. Pruebas: hechos JUnit 5, Mockito, pruebas de persistencia, JaCoCo y CI. **Pendiente:** MockMvc y llegar al 70 %.
+2. Integraciones: hecha la selección por propiedad, **API oficial real de TRM (Superfinanciera en Datos Abiertos)** con caché y respaldo en BD (NFR-05). **Pendiente:** scraping real, pasarela PSE en sandbox y SMTP real.
+3. Pruebas: hechos JUnit 5, Mockito, pruebas de persistencia H2, **`MockMvc` con RBAC `403` / CSRF `403` / aislamiento `404`**, JaCoCo con umbral obligatorio ≥ 70 % (95,82 % real) y CI en GitHub Actions. **Pendiente:** Cucumber si se requiere Gherkin ejecutable.
 4. Persistencia: hecho Flyway, claves foráneas, índices y `@Transactional`.
 5. Operación: hechos los perfiles `dev` y `prod`, PostgreSQL y consola H2 solo en dev. **Pendiente:** HTTPS.
 6. Seguridad: **pendiente** la limitación de intentos y la política de contraseñas.
@@ -828,16 +829,14 @@ En producción el perfil `prod` usa PostgreSQL; los respaldos programados siguen
 #### Pregunta 1
 
 **¿Qué pruebas automatizadas existen y qué verifican?**
-Hay 53 pruebas en 17 archivos.
-Cubren reglas de dominio, servicios, persistencia, migraciones, controladores y selección de adaptadores.
-`DomainRulesTest` verifica el desglose de la cotización y la máquina de estados.
-`AuthServiceTest` cubre registro, verificación y login bloqueado.
-`OrderServiceTest` cubre peso real, avance de estado, cancelación y reembolso.
-`PreAlertServiceTest` cubre guía única y normalización.
-`ExchangeRateServiceTest` cubre el respaldo de TRM.
-`IntegrationSelectionTest` verifica que cada propiedad elige el adaptador correcto.
+Hay 89 pruebas en 22 clases de prueba.
+Cubren reglas de dominio, todos los servicios de aplicación, persistencia en H2, migraciones Flyway, validación de esquema, adaptadores (incluida la TRM real de la Superfinanciera), controladores con `MockMvc` y seguridad RBAC/CSRF/aislamiento.
+`DomainRulesTest` verifica el desglose y casos borde de la cotización y toda la máquina de estados.
+`AuthServiceTest`, `OrderServiceTest`, `PaymentServiceTest`, `QuotationServiceTest`, `PreAlertServiceTest`, `ExchangeRateServiceTest`, `WarehouseRateServiceTest` y `NotificationServiceTest` cubren los 8 servicios.
+`SfcExchangeRateAdapterTest` y `IntegrationSelectionTest` verifican la TRM real y la selección de adaptadores.
+`WebSecurityAndFlowMockMvcTest` verifica `USER → 403` en `/admin/**`, `ADMIN → 200`, rechazo CSRF `403`, aislamiento `404` y flujos cliente/admin.
 `FlywayMigrationTest` y `SchemaValidationTest` verifican el esquema.
-El resultado real es `Tests run: 53, Failures: 0, Errors: 0`.
+El resultado real es `Tests run: 89, Failures: 0, Errors: 0`.
 
 #### Pregunta 2
 
@@ -850,21 +849,19 @@ Esa diferencia de tiempo es una razón práctica para probar la lógica de negoc
 
 #### Pregunta 3
 
-**¿Qué falta para medir la cobertura al 70 %?**
-JaCoCo ya está en `pom.xml` y se ejecuta en `mvn verify`. El reporte queda en `target/site/jacoco`.
-La cobertura medida es 61,1 % de líneas y 35,9 % de ramas.
-El umbral configurado es 55 % de líneas y 30 % de ramas para no romper la construcción.
-Para llegar al 70 % del NFR-08 falta cubrir controladores, `WarehouseRateService` y más ramas de los adaptadores.
+**¿Cómo se mide y verifica la cobertura al 70 %?**
+JaCoCo está configurado en `pom.xml` y se ejecuta en `./mvnw clean verify`. El reporte queda en `target/site/jacoco`.
+El umbral obligatorio en `pom.xml` exige mínimo **70 % de líneas y 45 % de ramas**; si baja de ese umbral, la construcción y el CI fallan.
+La cobertura real medida es **95,82 % de líneas (1216/1269) y 84,76 % de ramas (278/328)**, con **99,3 %** en la capa de servicios (`application.services`).
 El reporte se publica como artefacto en `.github/workflows/ci.yml`.
 
 #### Pregunta 4
 
-**¿Cómo probarían el RBAC de forma automática?**
-Con una prueba de controlador con `MockMvc` y un usuario autenticado con rol `USER`.
-La prueba pide `GET /admin` y espera el estado HTTP 403.
-Otra prueba autentica un ADMIN y espera el estado HTTP 200.
+**¿Cómo prueban el RBAC de forma automática?**
+En `WebSecurityAndFlowMockMvcTest` usando `MockMvc` con el filtro real `springSecurityFilterChain`.
+La prueba autentica un usuario con rol `USER` vía `POST /login` y verifica que `GET /admin`, `/admin/rates` y `/admin/orders` responden HTTP `403`.
+Luego autentica un `ADMIN` y verifica que esas mismas rutas responden HTTP `200`, y también valida que un `POST` sin token CSRF responde HTTP `403`.
 La regla está en `SecurityConfig`, en `requestMatchers("/admin/**").hasRole("ADMIN")`.
-Hoy esa verificación se hizo de forma manual, no automática.
 
 #### Pregunta 5
 
@@ -877,26 +874,21 @@ Con `1020304050` el pago se aprueba y el pedido pasa a `COMPRADO`.
 
 #### Pregunta 6
 
-**¿Qué casos borde no están cubiertos hoy?**
-Ya hay prueba de cotización vencida en `OrderServiceTest` y `OrderServiceIntegrationTest`.
-Siguen sin prueba la TRM en cero, el documento de pago con menos de 6 caracteres y una tarifa de bodega inactiva.
-Hay pruebas de persistencia con H2 y del panel admin, pero no una prueba `MockMvc` del RBAC.
+**¿Qué casos borde están cubiertos hoy?**
+Ya están cubiertos en pruebas automatizadas: cotización vencida (`OrderServiceTest`, `OrderServiceIntegrationTest`), TRM en cero o negativa (`DomainRulesTest`, `SfcExchangeRateAdapterTest`), documento de pago menor a 6 caracteres (`PaymentServiceTest`), protección de tarifa activa e inactiva (`WarehouseRateServiceTest`), RBAC `403` y CSRF `403` (`WebSecurityAndFlowMockMvcTest`) y persistencia de todos los adaptadores en H2.
 
 #### Pregunta 7
 
 **¿Cómo verifican que un cliente no lee el pedido de otro?**
-Se crea un pedido con el usuario A y se inicia sesión con el usuario B.
-El usuario B pide `GET /orders/{id}` con el identificador del pedido de A.
-`OrderController#requireAccess` lanza `NotFoundException`.
-`GlobalModelAdvice#handleNotFound` responde HTTP 404 con la plantilla `error/message.html`.
-La prueba automática de ese caso todavía no existe.
+De forma automática en `WebSecurityAndFlowMockMvcTest`: el usuario A crea una cotización y un pedido, luego inicia sesión el usuario B y pide `GET /quotations/{id}` y `GET /orders/{id}` del usuario A.
+`QuotationController#requireAccess` y `OrderController#requireAccess` lanzan `NotFoundException`, y `GlobalModelAdvice#handleNotFound` responde HTTP `404` con la plantilla `error/message.html`, sin revelar si el recurso existe.
 
 #### Pregunta 8
 
 **¿Qué evidencia de calidad entregan al instructor?**
 El historial de Git con los commits por integrante. Ese dato sale de `git log --format="%an"`.
-Los Pull Requests con revisor distinto al autor, según `docs/PLAN_PUSH.md` y `docs/PLAN_COMMITS_SPRINT2.md`.
-El resultado de `./mvnw clean verify` en verde: 53 pruebas, 0 fallos, con JaCoCo y umbral de cobertura.
+Los Pull Requests con revisor distinto al autor y las ejecuciones en verde del CI en GitHub Actions (`.github/workflows/ci.yml`).
+El resultado de `./mvnw clean verify` en verde: **89 pruebas, 0 fallos**, con JaCoCo al **95,82 % de líneas / 84,76 % de ramas** y umbral obligatorio de 70 % / 45 %.
 El reporte JaCoCo en `target/site/jacoco/index.html`.
 El README con prerrequisitos, comando único y credenciales.
 La matriz de trazabilidad de la sección 13 de este documento.

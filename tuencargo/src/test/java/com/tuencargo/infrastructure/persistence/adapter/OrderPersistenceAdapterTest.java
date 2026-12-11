@@ -1,12 +1,19 @@
 package com.tuencargo.infrastructure.persistence.adapter;
 
+import com.tuencargo.application.ports.out.NotificationRepositoryPort;
 import com.tuencargo.application.ports.out.OrderRepositoryPort;
+import com.tuencargo.application.ports.out.PreAlertRepositoryPort;
 import com.tuencargo.application.ports.out.QuotationRepositoryPort;
 import com.tuencargo.application.ports.out.UserRepositoryPort;
 import com.tuencargo.application.ports.out.WarehouseRateRepositoryPort;
+import com.tuencargo.domain.exception.NotFoundException;
 import com.tuencargo.domain.model.MoneyBreakdown;
+import com.tuencargo.domain.model.Notification;
 import com.tuencargo.domain.model.Order;
 import com.tuencargo.domain.model.OrderStatus;
+import com.tuencargo.domain.model.PreAlert;
+import com.tuencargo.domain.model.PreAlertCarrier;
+import com.tuencargo.domain.model.PreAlertStatus;
 import com.tuencargo.domain.model.Quotation;
 import com.tuencargo.domain.model.Role;
 import com.tuencargo.domain.model.StoreOffer;
@@ -19,10 +26,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(properties = {
@@ -44,6 +54,12 @@ class OrderPersistenceAdapterTest {
 
     @Autowired
     private UserRepositoryPort users;
+
+    @Autowired
+    private PreAlertRepositoryPort preAlerts;
+
+    @Autowired
+    private NotificationRepositoryPort notifications;
 
     @Test
     void guardaYRecuperaPesosEventosYConsultas() {
@@ -109,5 +125,45 @@ class OrderPersistenceAdapterTest {
         assertTrue(verified.emailVerified());
         assertNull(verified.verificationTokenHash());
         assertTrue(users.findByEmail(email).orElseThrow().emailVerified());
+        assertTrue(users.findById(verified.id()).isPresent());
+        assertFalse(users.findAll().isEmpty());
+    }
+
+    @Test
+    void guardaYConsultaPreAlertasNotificacionesYTarifasEnH2() {
+        Instant now = Instant.now();
+        String email = "pa-" + UUID.randomUUID() + "@tuencargo.test";
+        User user = users.save(User.registered("Cliente PA", email, "hash", Role.USER, null, now));
+
+        PreAlert saved = preAlerts.save(PreAlert.create(user.id(), "1Z999AA10123456784",
+                PreAlertCarrier.UPS, "Amazon US", "Teclado", new BigDecimal("85.00"),
+                new BigDecimal("1.500"), LocalDate.of(2026, 12, 20), now));
+        assertTrue(saved.id() != null);
+        assertTrue(preAlerts.findById(saved.id()).isPresent());
+        assertEquals(1, preAlerts.findByUserId(user.id()).size());
+        assertTrue(preAlerts.existsByUserIdAndTrackingNumber(user.id(), "1Z999AA10123456784"));
+
+        PreAlert updated = preAlerts.save(new PreAlert(saved.id(), user.id(), saved.trackingNumber(),
+                saved.carrier(), saved.store(), "Teclado mecánico", saved.declaredValueUsd(),
+                saved.weightLb(), saved.estimatedArrival(), PreAlertStatus.RECIBIDA, saved.createdAt()));
+        assertEquals(PreAlertStatus.RECIBIDA, updated.status());
+
+        PreAlert ghost = new PreAlert(999999L, user.id(), "TRACK999", PreAlertCarrier.FEDEX,
+                "eBay", "Fantasma", null, null, null, PreAlertStatus.PENDIENTE, now);
+        assertThrows(NotFoundException.class, () -> preAlerts.save(ghost));
+
+        Notification savedNotification = notifications.save(new Notification(null, user.id(),
+                email, "Pre-alerta recibida", "Contenido", "PREALERTA", now));
+        assertTrue(savedNotification.id() != null);
+        assertEquals(1, notifications.findByUserId(user.id()).size());
+        assertFalse(notifications.findAll().isEmpty());
+
+        WarehouseRate extraRate = rates.save(new WarehouseRate(null, "Promo",
+                new BigDecimal("25000"), new BigDecimal("10000"), new BigDecimal("8"),
+                new BigDecimal("19"), false));
+        assertTrue(rates.findById(extraRate.id()).isPresent());
+        assertFalse(rates.findAll().isEmpty());
+        rates.deleteById(extraRate.id());
+        assertTrue(rates.findById(extraRate.id()).isEmpty());
     }
 }

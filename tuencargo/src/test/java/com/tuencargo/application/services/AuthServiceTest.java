@@ -109,6 +109,35 @@ class AuthServiceTest {
         assertThrows(DomainException.class, () -> service.verify(" "));
     }
 
+    @Test
+    void rechazaDatosInvalidosOCorreoDuplicadoAlRegistrar() {
+        assertThrows(DomainException.class, () -> service.register("Ab", "a@b.co", "Clave123*"));
+        assertThrows(DomainException.class, () -> service.register(null, "a@b.co", "Clave123*"));
+        assertThrows(DomainException.class, () -> service.register("Ana Lopez", "invalido", "Clave123*"));
+        assertThrows(DomainException.class, () -> service.register("Ana Lopez", "a@b.co", "corta"));
+        assertThrows(DomainException.class, () -> service.register("Ana Lopez", "a@b.co", null));
+
+        when(users.findByEmail("dup@tuencargo.test")).thenReturn(Optional.of(
+                User.registered("Otro", "dup@tuencargo.test", "hash", Role.USER, null, NOW)));
+        assertThrows(DomainException.class,
+                () -> service.register("Ana Lopez", "DUP@tuencargo.test", "Clave123*"));
+    }
+
+    @Test
+    void buscaUsuarioPorCorreoOFallaConNotFound() {
+        User user = User.registered("Ana Lopez", "ana@tuencargo.test", "hash", Role.USER, null, NOW);
+        when(users.findByEmail("ana@tuencargo.test")).thenReturn(Optional.of(user));
+        when(users.findByEmail("nadie@tuencargo.test")).thenReturn(Optional.empty());
+
+        assertEquals(user, service.getByEmail("  ANA@tuencargo.test "));
+        assertThrows(com.tuencargo.domain.exception.NotFoundException.class,
+                () -> service.getByEmail("nadie@tuencargo.test"));
+
+        AuthService trailingSlash = new AuthService(users, hasher, notifications,
+                Clock.fixed(NOW, ZoneOffset.UTC), BASE_URL + "/");
+        assertEquals(user, trailingSlash.getByEmail("ana@tuencargo.test"));
+    }
+
     private static User pendingUser(String tokenHash, Instant expiresAt) {
         return User.pending("Cliente Nuevo", "nuevo@tuencargo.test", "hash", Role.USER, null,
                 NOW, tokenHash, expiresAt);
