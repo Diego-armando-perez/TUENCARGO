@@ -290,7 +290,10 @@ class WebSecurityAndFlowMockMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/prealerts"));
 
-        PreAlert savedPreAlert = preAlerts.listByUser(client.id()).get(0);
+        PreAlert savedPreAlert = preAlerts.listByUser(client.id()).stream()
+                .filter(item -> tracking.equals(item.trackingNumber()))
+                .findFirst()
+                .orElseThrow();
         mockMvc.perform(get("/prealerts/" + savedPreAlert.id()).session(clientSession))
                 .andExpect(status().isOk())
                 .andExpect(view().name("prealerts/detail"));

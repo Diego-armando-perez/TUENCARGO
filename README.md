@@ -17,7 +17,7 @@ Proyecto del curso **Ingeniería de Software 1** — Universidad Nacional de Col
 | Migraciones | Flyway (`V1`–`V6`) |
 | Contraseñas | BCrypt |
 | Build | Maven Wrapper (`mvnw`) |
-| Calidad | JUnit 5, Mockito, MockMvc, JaCoCo (umbral 70 % líneas / 45 % ramas) y CI en GitHub Actions |
+| Calidad | JUnit 5, Mockito, MockMvc, JaCoCo (umbral 80 % líneas / 70 % ramas) y CI en GitHub Actions |
 | Arquitectura | Hexagonal (puertos y adaptadores) |
 
 ## 2. Prerrequisitos
@@ -44,8 +44,10 @@ cd TUENCARGO\tuencargo
 Luego abre <http://localhost:8080>.
 
 > La base H2 se crea automáticamente en `tuencargo/data/`, Flyway aplica las migraciones `V1`–`V6`
-> y el **seeder** deja listas las cuentas de prueba y la tarifa de bodega activa. No hay pasos
-> manuales de configuración.
+> y el **seeder** deja listas las cuentas de prueba, 2 tarifas de bodega (activa e inactiva),
+> cotizaciones (vigente y vencida), 4 pedidos en distintas etapas (`PENDIENTE_PAGO`, `COMPRADO`
+> sin peso real, `EN_TRANSITO` y `ENTREGADO`) y una pre-alerta de ejemplo. No hay pasos manuales
+> de configuración.
 
 ### Perfiles
 
@@ -65,8 +67,8 @@ real: es **NO VERIFICADO**.
 ```
 
 Esto compila, ejecuta todas las pruebas automatizadas (dominio, servicios, persistencia, migraciones, seguridad RBAC y MockMvc), valida el esquema con Flyway y Hibernate, y genera el reporte
-JaCoCo en `target/site/jacoco/index.html`. La construcción falla si la cobertura baja de 70 % de
-líneas o 45 % de ramas.
+JaCoCo en `target/site/jacoco/index.html`. La construcción falla si la cobertura baja de 80 % de
+líneas o 70 % de ramas.
 
 ### Consola H2 (solo perfil `dev`)
 
@@ -183,4 +185,12 @@ sin levantar el contexto.
 
 - Una rama `feature/*` por módulo, un Pull Request por rama y un revisor distinto al autor.
 - Commits con la identidad de cada integrante; sin `--amend` de commits ajenos ni cambios de fecha.
-- El plan de ramas, PRs y calendario está en [`docs/PLAN_PUSH.md`](docs/PLAN_PUSH.md).
+
+## 10. Declaración de uso de asistentes de IA (AI Assistants Usage Disclosure)
+
+En cumplimiento de la política del curso, el equipo declara el uso de asistentes de IA durante el desarrollo y la documentación del proyecto. Todos los integrantes revisaron, probaron y pueden explicar el código resultante en la sustentación individual.
+
+| Herramienta de IA | Módulos / Capas donde se usó | Propósito | Cómo se revisó y validó la salida |
+| --- | --- | --- | --- |
+| Claude (Anthropic) | Documentación técnica (`v3.0`), diagramas UML y revisión arquitectónica | Redacción técnica contrastada contra el repositorio y generación de diagramas UML | Revisión manual del equipo contra el código fuente; las cifras sin evidencia se verificaron antes de incluirlas |
+| Gemini / Antigravity (Google) | Adaptador real de TRM (`SfcExchangeRateAdapter`), pruebas unitarias/integración/`MockMvc`, configuración JaCoCo y `DataSeeder` | Apoyo en implementación del adaptador HTTP con caché/fallback, ampliación de pruebas y verificación de cobertura | Compilación y ejecución de `./mvnw clean verify` (89 pruebas en verde), inspección de `target/site/jacoco`, prueba en vivo contra la Superfinanciera y prueba de carga `load-smoke.ps1` |

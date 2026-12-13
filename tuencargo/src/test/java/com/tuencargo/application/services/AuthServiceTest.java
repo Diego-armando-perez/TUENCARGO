@@ -65,6 +65,9 @@ class AuthServiceTest {
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(users).save(saved.capture());
         assertFalse(saved.getValue().emailVerified());
+        assertNotNull(saved.getValue().lockerAddress());
+        assertTrue(saved.getValue().lockerAddress().matches(
+                "^TU-([A-F0-9]{6}), 8500 NW 36th St Suite \\1, Miami, FL 33166, USA \\(a nombre de Cliente Nuevo\\)$"));
         assertEquals(64, saved.getValue().verificationTokenHash().length());
         assertEquals(NOW.plus(Duration.ofHours(24)),
                 saved.getValue().verificationTokenExpiresAt());
